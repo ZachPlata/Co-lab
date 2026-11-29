@@ -137,25 +137,18 @@ namespace Co_LAB
                 return;
             }
 
-            if (cmbStatus.SelectedItem == null)
-            {
-                errorProvider1.SetError(cmbStatus, "Please select a status.");
-                return;
-            }
-
             string newRole = cmbRole.SelectedItem.ToString()!;
-            string newStatus = cmbStatus.SelectedItem.ToString()!;
 
             if (_selectedUserId == UserSession.UserId &&
-                (!string.Equals(newRole, "Admin", StringComparison.OrdinalIgnoreCase) || newStatus == "Blacklisted"))
+                !string.Equals(newRole, "Admin", StringComparison.OrdinalIgnoreCase))
             {
-                errorProvider1.SetError(cmbRole, "You cannot demote or blacklist your own active admin account.");
+                errorProvider1.SetError(cmbRole, "You cannot demote your own active admin account.");
                 return;
             }
 
             DialogResult confirm = MessageBox.Show(
-                $"Update '{txtFullName.Text}' to Role: {newRole}, Status: {newStatus}?",
-                "Confirm Account Update",
+                $"Update '{txtFullName.Text}' role to {newRole}?",
+                "Confirm Role Update",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question);
 
@@ -167,28 +160,16 @@ namespace Co_LAB
                 MySqlCommand cmd = new MySqlCommand();
                 conn.Open();
 
-                int isVerified = newStatus == "Verified" ? 1 : 0;
-                int isBlacklisted = newStatus == "Blacklisted" ? 1 : 0;
-                string verificationStatus = newStatus == "Blacklisted" ? "Pending" : newStatus;
-
                 cmd.CommandText = @"UPDATE tbl_users
-                                    SET Role = @role,
-                                        is_verified = @verified,
-                                        VerificationStatus = @vstatus,
-                                        is_blacklisted = @blacklisted,
-                                        BanReason = @banReason
+                                    SET Role = @role
                                     WHERE UserId = @uid";
                 cmd.Connection = conn;
                 cmd.Parameters.AddWithValue("@role", newRole);
-                cmd.Parameters.AddWithValue("@verified", isVerified);
-                cmd.Parameters.AddWithValue("@vstatus", verificationStatus);
-                cmd.Parameters.AddWithValue("@blacklisted", isBlacklisted);
-                cmd.Parameters.AddWithValue("@banReason", isBlacklisted == 1 ? "Blacklisted by Admin" : (object)DBNull.Value);
                 cmd.Parameters.AddWithValue("@uid", _selectedUserId);
                 cmd.ExecuteNonQuery();
                 conn.Close();
 
-                MessageBox.Show($"Account '{txtFullName.Text}' updated successfully.", "Account Updated", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show($"Account '{txtFullName.Text}' role updated to {newRole}.", "Role Updated", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 ResetForm();
                 LoadUsers(txtSearch.Text);
             }
@@ -218,7 +199,7 @@ namespace Co_LAB
         private void SetEditMode(bool enabled)
         {
             cmbRole.Enabled = enabled;
-            cmbStatus.Enabled = enabled;
+            cmbStatus.Enabled = false;
             btnUpdateUser.Enabled = enabled;
             btnUpdateUser.BackColor = enabled ? Color.FromArgb(46, 125, 70) : Color.FromArgb(32, 44, 35);
             btnUpdateUser.ForeColor = enabled ? Color.White : Color.FromArgb(120, 140, 125);

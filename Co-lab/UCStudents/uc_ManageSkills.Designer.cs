@@ -337,11 +337,11 @@ namespace Co_LAB
             btnDeleteListing.FlatStyle = FlatStyle.Flat;
             btnDeleteListing.Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold);
             btnDeleteListing.ForeColor = Color.FromArgb(248, 113, 113);
-            btnDeleteListing.Location = new Point(810, 10);
+            btnDeleteListing.Location = new Point(795, 10);
             btnDeleteListing.Name = "btnDeleteListing";
-            btnDeleteListing.Size = new Size(115, 32);
+            btnDeleteListing.Size = new Size(130, 32);
             btnDeleteListing.TabIndex = 0;
-            btnDeleteListing.Text = "🗑️ Delete Listing";
+            btnDeleteListing.Text = "📦 Archive Listing";
             btnDeleteListing.UseVisualStyleBackColor = false;
             btnDeleteListing.Click += btnDeleteListing_Click;
             // 

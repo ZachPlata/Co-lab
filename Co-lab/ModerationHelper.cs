@@ -79,7 +79,7 @@ namespace Co_LAB
                       FROM tbl_traderequests r
                       INNER JOIN tbl_skills s ON r.TargetSkillId = s.SkillId
                       LEFT JOIN tbl_users ownerU ON s.UserId = ownerU.UserId
-                      WHERE r.Status = 'Pending'
+                      WHERE r.Status IN ('Pending', 'Accepted')
                         AND (s.UserId = @uid OR (@email != '' AND r.SenderEmail = @email) OR (@name != '' AND r.SenderName = @name))",
                     conn, tx))
                 {
@@ -103,7 +103,7 @@ namespace Co_LAB
                         @"UPDATE tbl_traderequests r
                           INNER JOIN tbl_skills s ON r.TargetSkillId = s.SkillId
                           SET r.Status = 'Declined'
-                          WHERE r.Status = 'Pending'
+                          WHERE r.Status IN ('Pending', 'Accepted')
                             AND (s.UserId = @uid OR (@email != '' AND r.SenderEmail = @email) OR (@name != '' AND r.SenderName = @name))",
                         conn, tx);
                     declineTradesCmd.Parameters.AddWithValue("@uid", targetUserId);
@@ -132,7 +132,7 @@ namespace Co_LAB
                             trade.CounterpartyEmail,
                             "Student",
                             "⚠️ Trade Request Cancelled",
-                            $"Your pending trade for \"{trade.SkillTitle}\" was automatically declined because the other account was suspended.",
+                            $"Your trade for \"{trade.SkillTitle}\" was automatically declined because the other account was suspended.",
                             "TradeUpdate",
                             trade.RequestId);
                     }

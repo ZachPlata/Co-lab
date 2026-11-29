@@ -106,7 +106,7 @@ namespace Co_LAB
             cmbStatusFilter.Font = new Font("Segoe UI", 9.5F);
             cmbStatusFilter.ForeColor = Color.White;
             cmbStatusFilter.FormattingEnabled = true;
-            cmbStatusFilter.Items.AddRange(new object[] { "All Statuses", "Active", "Flagged", "Pending", "Archived" });
+            cmbStatusFilter.Items.AddRange(new object[] { "All Statuses", "Active", "Paused", "Flagged", "Archived" });
             cmbStatusFilter.Location = new Point(78, 22);
             cmbStatusFilter.Name = "cmbStatusFilter";
             cmbStatusFilter.Size = new Size(150, 25);

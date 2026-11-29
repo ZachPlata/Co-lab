@@ -20,6 +20,7 @@ namespace Co_LAB
         private System.Windows.Forms.Timer? _liveRefreshTimer;
         private string _lastDashboardFingerprint = "";
         private readonly ErrorProvider _errorProvider;
+        private readonly Button _btnBlockedStudents;
 
         public uc_UserDashboard()
         {
@@ -28,6 +29,22 @@ namespace Co_LAB
             txtSkillName.TextChanged += (s, e) => ValidationHelper.ClearError(_errorProvider, txtSkillName);
             cmbCategory.SelectedIndexChanged += (s, e) => ValidationHelper.ClearError(_errorProvider, cmbCategory);
             cmbProficiency.SelectedIndexChanged += (s, e) => ValidationHelper.ClearError(_errorProvider, cmbProficiency);
+
+            _btnBlockedStudents = new Button
+            {
+                Text = "🚫 Blocked Students",
+                BackColor = Color.FromArgb(45, 24, 26),
+                ForeColor = Color.FromArgb(248, 113, 113),
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold),
+                Size = new Size(148, 32),
+                Cursor = Cursors.Hand
+            };
+            _btnBlockedStudents.FlatAppearance.BorderColor = Color.FromArgb(75, 38, 42);
+            _btnBlockedStudents.FlatAppearance.BorderSize = 1;
+            _btnBlockedStudents.Click += BtnBlockedStudents_Click;
+            Controls.Add(_btnBlockedStudents);
+            _btnBlockedStudents.BringToFront();
 
             DoubleBuffered = true;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint, true);
@@ -272,6 +289,158 @@ namespace Co_LAB
             _btnUploadVerification.Location = new Point(
                 _lblVerificationBadge.Left - _btnUploadVerification.Width - 12,
                 pnlUserBadge.Top + (pnlUserBadge.Height - _btnUploadVerification.Height) / 2);
+
+            if (_btnBlockedStudents != null)
+            {
+                _btnBlockedStudents.Location = new Point(
+                    _btnUploadVerification.Left - _btnBlockedStudents.Width - 10,
+                    pnlUserBadge.Top + (pnlUserBadge.Height - _btnBlockedStudents.Height) / 2);
+            }
+        }
+
+        private void BtnBlockedStudents_Click(object? sender, EventArgs e)
+        {
+            if (UserSession.UserId <= 0) return;
+
+            using Form dlg = new Form
+            {
+                Text = "Blocked Students",
+                ClientSize = new Size(560, 380),
+                StartPosition = FormStartPosition.CenterParent,
+                BackColor = Color.FromArgb(14, 20, 16),
+                ForeColor = Color.White,
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                MaximizeBox = false,
+                MinimizeBox = false,
+                ShowInTaskbar = false
+            };
+
+            Label lblInfo = new Label
+            {
+                Text = "Blocked students cannot see your listings in Skill Exchange. Unblocking restores all your active listings to their marketplace.",
+                ForeColor = Color.FromArgb(161, 161, 170),
+                Font = new Font("Segoe UI", 8.5F),
+                Location = new Point(16, 12),
+                Size = new Size(528, 34)
+            };
+
+            DataGridView dgvBlocked = new DataGridView
+            {
+                Location = new Point(16, 52),
+                Size = new Size(528, 265),
+                BackgroundColor = Color.FromArgb(18, 25, 20),
+                BorderStyle = BorderStyle.None,
+                ReadOnly = true,
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                AllowUserToResizeRows = false,
+                RowHeadersVisible = false,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                MultiSelect = false,
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                EnableHeadersVisualStyles = false,
+                GridColor = Color.FromArgb(30, 44, 34)
+            };
+            dgvBlocked.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(20, 28, 23);
+            dgvBlocked.ColumnHeadersDefaultCellStyle.ForeColor = Color.FromArgb(74, 222, 128);
+            dgvBlocked.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold);
+            dgvBlocked.DefaultCellStyle.BackColor = Color.FromArgb(18, 25, 20);
+            dgvBlocked.DefaultCellStyle.ForeColor = Color.White;
+            dgvBlocked.DefaultCellStyle.SelectionBackColor = Color.FromArgb(34, 52, 40);
+            dgvBlocked.DefaultCellStyle.SelectionForeColor = Color.White;
+
+            Button btnUnblock = new Button
+            {
+                Text = "✓ Unblock Selected",
+                BackColor = Color.FromArgb(46, 125, 70),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
+                Location = new Point(16, 330),
+                Size = new Size(160, 34),
+                Cursor = Cursors.Hand
+            };
+            btnUnblock.FlatAppearance.BorderSize = 0;
+
+            Button btnClose = new Button
+            {
+                Text = "Close",
+                BackColor = Color.FromArgb(28, 38, 30),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI Semibold", 9F),
+                Location = new Point(454, 330),
+                Size = new Size(90, 34),
+                Cursor = Cursors.Hand
+            };
+            btnClose.FlatAppearance.BorderColor = Color.FromArgb(42, 60, 48);
+            btnClose.Click += (s, ev) => dlg.Close();
+
+            void LoadBlockedList()
+            {
+                try
+                {
+                    using MySqlConnection conn = DatabaseHelper.GetConnection();
+                    conn.Open();
+                    using MySqlDataAdapter da = new MySqlDataAdapter(
+                        @"SELECT b.BlockedUserId, u.FullName AS `Student Name`, u.Email, b.BlockedAt AS `Blocked On`
+                          FROM tbl_blocked_students b
+                          INNER JOIN tbl_users u ON b.BlockedUserId = u.UserId
+                          WHERE b.BlockerUserId = @uid
+                          ORDER BY b.BlockedAt DESC", conn);
+                    da.SelectCommand!.Parameters.AddWithValue("@uid", UserSession.UserId);
+                    DataTable dt = new DataTable();
+                    da.Fill(dt);
+                    dgvBlocked.DataSource = dt;
+                    if (dgvBlocked.Columns.Contains("BlockedUserId"))
+                        dgvBlocked.Columns["BlockedUserId"].Visible = false;
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Could not load blocked students: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+
+            btnUnblock.Click += (s, ev) =>
+            {
+                if (dgvBlocked.SelectedRows.Count == 0)
+                {
+                    MessageBox.Show("Select a student to unblock.", "No Selection", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                int blockedId = Convert.ToInt32(dgvBlocked.SelectedRows[0].Cells["BlockedUserId"].Value);
+                string name = dgvBlocked.SelectedRows[0].Cells["Student Name"].Value?.ToString() ?? "this student";
+
+                if (MessageBox.Show($"Unblock {name}? Your active listings will reappear in their marketplace.", "Confirm Unblock", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                    return;
+
+                try
+                {
+                    using MySqlConnection conn = DatabaseHelper.GetConnection();
+                    conn.Open();
+                    using MySqlCommand cmd = new MySqlCommand(
+                        "DELETE FROM tbl_blocked_students WHERE BlockerUserId = @blocker AND BlockedUserId = @blocked", conn);
+                    cmd.Parameters.AddWithValue("@blocker", UserSession.UserId);
+                    cmd.Parameters.AddWithValue("@blocked", blockedId);
+                    cmd.ExecuteNonQuery();
+                    conn.Close();
+
+                    MessageBox.Show($"{name} has been unblocked.", "Unblocked", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    LoadBlockedList();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Could not unblock student: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            };
+
+            dlg.Controls.Add(lblInfo);
+            dlg.Controls.Add(dgvBlocked);
+            dlg.Controls.Add(btnUnblock);
+            dlg.Controls.Add(btnClose);
+            LoadBlockedList();
+            dlg.ShowDialog(this);
         }
 
         public void LoadDashboardData()
@@ -657,23 +826,12 @@ namespace Co_LAB
 
                 if (rows > 0)
                 {
-                    try
-                    {
-                        MySqlCommand pauseCmd = new MySqlCommand();
-                        pauseCmd.CommandText = @"UPDATE tbl_skills SET Status = 'Paused' 
-                                                 WHERE SkillId = (SELECT TargetSkillId FROM tbl_traderequests WHERE RequestId = @id)";
-                        pauseCmd.Connection = conn;
-                        pauseCmd.Parameters.AddWithValue("@id", reqId);
-                        pauseCmd.ExecuteNonQuery();
-                    }
-                    catch { }
-
                     conn.Close();
 
                     string student = string.IsNullOrWhiteSpace(UserSession.FullName) ? CurrentStudentName : UserSession.FullName;
                     NotificationHelper.NotifyTradeStatusUpdate(reqId, "Accepted", student);
 
-                    MessageBox.Show("Trade request accepted successfully! The listing has been marked ongoing on the marketplace.", "Request Accepted", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show("Trade request accepted successfully!", "Request Accepted", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     LoadDashboardData();
                 }
                 else
@@ -725,23 +883,6 @@ namespace Co_LAB
 
                 if (rows > 0)
                 {
-                    try
-                    {
-                        MySqlCommand restoreCmd = new MySqlCommand();
-                        restoreCmd.CommandText = @"UPDATE tbl_skills s
-                                                   SET s.Status = 'Active'
-                                                   WHERE s.SkillId = (SELECT TargetSkillId FROM tbl_traderequests WHERE RequestId = @id)
-                                                     AND s.Status = 'Paused'
-                                                     AND NOT EXISTS (
-                                                         SELECT 1 FROM tbl_traderequests r2 
-                                                         WHERE r2.TargetSkillId = s.SkillId AND r2.Status = 'Accepted'
-                                                     )";
-                        restoreCmd.Connection = conn;
-                        restoreCmd.Parameters.AddWithValue("@id", reqId);
-                        restoreCmd.ExecuteNonQuery();
-                    }
-                    catch { }
-
                     conn.Close();
 
                     string student = string.IsNullOrWhiteSpace(UserSession.FullName) ? CurrentStudentName : UserSession.FullName;

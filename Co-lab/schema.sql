@@ -104,7 +104,7 @@ CREATE TABLE `tbl_skills` (
     `DesiredSkill` VARCHAR(150) DEFAULT 'Open to any skill',
     `DeliveryMode` ENUM('Online', 'Face-to-Face') DEFAULT 'Online',
     `Location` VARCHAR(150) DEFAULT NULL,
-    `Status` ENUM('Active', 'Paused', 'Flagged', 'Under Review', 'Completed', 'Archived') DEFAULT 'Active',
+    `Status` ENUM('Active', 'Paused', 'Flagged', 'Archived') DEFAULT 'Active',
     `CreatedAt` DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (`UserId`) REFERENCES `tbl_users`(`UserId`) ON DELETE CASCADE
 ) ENGINE=InnoDB;
@@ -128,7 +128,7 @@ CREATE TABLE `tbl_traderequests` (
     `MeetingMode` ENUM('Online', 'Face-to-Face') DEFAULT 'Online',
     `Location` VARCHAR(150) DEFAULT NULL,
     `Message` TEXT,
-    `Status` ENUM('Pending', 'Accepted', 'Declined', 'Completed') DEFAULT 'Pending',
+    `Status` ENUM('Pending', 'Accepted', 'Declined', 'Completed', 'Withdrawn') DEFAULT 'Pending',
     `RequestDate` DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (`TargetSkillId`) REFERENCES `tbl_skills`(`SkillId`) ON DELETE CASCADE
 ) ENGINE=InnoDB;
@@ -182,5 +182,19 @@ CREATE TABLE `tbl_tos` (
 
 INSERT INTO `tbl_tos` (`TosId`, `TosContent`) VALUES
 (1, "WELCOME TO CO-LAB: UE STUDENT SKILL EXCHANGE\n\n1. ELIGIBILITY: You must be an officially enrolled student of the University of the East with a valid @ue.edu.ph email address.\n\n2. ACADEMIC INTEGRITY: Skills exchanged must focus on tutoring, mentoring, creative skills, or technical training. Directly completing someone else's graded exam, quiz, or project is strictly forbidden.\n\n3. NON-MONETARY POLICY: Co-LAB is a barter/exchange platform. Charging cash or cryptocurrency for skill sharing is prohibited.\n\n4. SAFETY & CONDUCT: Respect your fellow students. For Face-to-Face exchanges, only meet in public campus areas (Libraries, Student Centers, Cafeteria).\n\n5. VIOLATIONS: Violations will lead to immediate account suspension and blacklisting.");
+
+-- -----------------------------------------------------------------------------
+-- 9. Table: tbl_blocked_students (Student-to-student marketplace blocklist)
+-- -----------------------------------------------------------------------------
+DROP TABLE IF EXISTS `tbl_blocked_students`;
+CREATE TABLE `tbl_blocked_students` (
+    `BlockId` INT AUTO_INCREMENT PRIMARY KEY,
+    `BlockerUserId` INT NOT NULL,
+    `BlockedUserId` INT NOT NULL,
+    `BlockedAt` DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY `uq_blocker_blocked` (`BlockerUserId`, `BlockedUserId`),
+    FOREIGN KEY (`BlockerUserId`) REFERENCES `tbl_users`(`UserId`) ON DELETE CASCADE,
+    FOREIGN KEY (`BlockedUserId`) REFERENCES `tbl_users`(`UserId`) ON DELETE CASCADE
+) ENGINE=InnoDB;
 
 SET FOREIGN_KEY_CHECKS = 1;

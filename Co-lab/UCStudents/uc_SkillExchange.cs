@@ -49,13 +49,16 @@ namespace Co_LAB
                 MySqlCommand cmd = new MySqlCommand();
                 conn.Open();
                 cmd.CommandText = @"SELECT CONCAT(
+                                      COALESCE(COUNT(s.SkillId), 0), ':',
                                       COALESCE(MAX(s.SkillId), 0), ':', 
                                       COALESCE(MAX(s.Status), ''), ':', 
                                       COALESCE((SELECT COUNT(*) FROM tbl_traderequests), 0), ':', 
                                       COALESCE((SELECT MAX(RequestId) FROM tbl_traderequests), 0), ':',
-                                      COALESCE((SELECT MAX(Status) FROM tbl_traderequests), '')
+                                      COALESCE((SELECT MAX(Status) FROM tbl_traderequests), ''), ':',
+                                      COALESCE((SELECT COUNT(*) FROM tbl_blocked_students WHERE BlockedUserId = @uid), 0)
                                    ) FROM tbl_skills s";
                 cmd.Connection = conn;
+                cmd.Parameters.AddWithValue("@uid", UserSession.UserId);
 
                 string fp = "";
                 using (MySqlDataReader reader = cmd.ExecuteReader())
@@ -149,20 +152,27 @@ namespace Co_LAB
                 MySqlDataAdapter da = new MySqlDataAdapter();
                 conn.Open();
 
-                // Select active and ongoing (paused) listings, together with accepted & user pending trade flags
+                // Select active listings (reusable for concurrent trades), hiding listings from traders who blocked this student
                 string query = @"
                     SELECT s.*,
                            (SELECT COUNT(*) FROM tbl_traderequests r 
-                            WHERE r.TargetSkillId = s.SkillId AND r.Status = 'Accepted') AS AcceptedTradesCount,
+                            WHERE r.TargetSkillId = s.SkillId 
+                              AND ((@userEmail != '' AND r.SenderEmail = @userEmail) OR (@userName != '' AND r.SenderName = @userName)) 
+                              AND r.Status = 'Accepted') AS UserAcceptedCount,
                            (SELECT COUNT(*) FROM tbl_traderequests r 
                             WHERE r.TargetSkillId = s.SkillId 
                               AND ((@userEmail != '' AND r.SenderEmail = @userEmail) OR (@userName != '' AND r.SenderName = @userName)) 
-                              AND r.Status IN ('Pending', 'Accepted')) AS UserRequestsCount
+                              AND r.Status = 'Pending') AS UserPendingCount
                     FROM tbl_skills s
-                    WHERE (s.Status IN ('Active', 'Paused') OR s.Status IS NULL)";
+                    WHERE (s.Status = 'Active' OR s.Status IS NULL)
+                      AND NOT EXISTS (
+                          SELECT 1 FROM tbl_blocked_students b
+                          WHERE b.BlockerUserId = s.UserId AND b.BlockedUserId = @currentUid
+                      )";
 
                 cmd.Parameters.AddWithValue("@userEmail", currentEmail);
                 cmd.Parameters.AddWithValue("@userName", currentStudent);
+                cmd.Parameters.AddWithValue("@currentUid", currentUid);
 
                 if (!string.IsNullOrWhiteSpace(keyword))
                 {
@@ -200,34 +210,33 @@ namespace Co_LAB
                         var card = new UCStudents.uc_SkillCard();
                         card.BindData(row);
 
-                        int acceptedCount = 0;
-                        if (row["AcceptedTradesCount"] != DBNull.Value)
+                        int userAcceptedCount = 0;
+                        if (row["UserAcceptedCount"] != DBNull.Value)
                         {
-                            acceptedCount = Convert.ToInt32(row["AcceptedTradesCount"]);
+                            userAcceptedCount = Convert.ToInt32(row["UserAcceptedCount"]);
                         }
 
-                        int userReqCount = 0;
-                        if (row["UserRequestsCount"] != DBNull.Value)
+                        int userPendingCount = 0;
+                        if (row["UserPendingCount"] != DBNull.Value)
                         {
-                            userReqCount = Convert.ToInt32(row["UserRequestsCount"]);
+                            userPendingCount = Convert.ToInt32(row["UserPendingCount"]);
                         }
 
-                        string skillStatus = row["Status"]?.ToString() ?? "Active";
                         bool isOwner = (!string.IsNullOrWhiteSpace(currentStudent) && string.Equals(card.OfferedBy, currentStudent, StringComparison.OrdinalIgnoreCase)) ||
                                        (currentUid > 0 && row["UserId"] != DBNull.Value && Convert.ToInt32(row["UserId"]) == currentUid);
 
-                        // If trade is accepted or paused, show as Ongoing; if user sent pending, show as Requested; if owner, show as Your Skill
-                        if (acceptedCount > 0 || string.Equals(skillStatus, "Paused", StringComparison.OrdinalIgnoreCase))
+                        // Listings stay Active and reusable for other students; only reflect THIS student's own ongoing/pending state
+                        if (isOwner)
+                        {
+                            card.SetTradeState(UCStudents.CardTradeState.OwnListing);
+                        }
+                        else if (userAcceptedCount > 0)
                         {
                             card.SetTradeState(UCStudents.CardTradeState.OngoingTrade);
                         }
-                        else if (userReqCount > 0)
+                        else if (userPendingCount > 0)
                         {
                             card.SetTradeState(UCStudents.CardTradeState.UserPending);
-                        }
-                        else if (isOwner)
-                        {
-                            card.SetTradeState(UCStudents.CardTradeState.OwnListing);
                         }
                         else
                         {
@@ -322,28 +331,26 @@ namespace Co_LAB
                     return;
                 }
 
-                // Guard: Check if someone else already has an Accepted ongoing trade for this skill
-                MySqlCommand accCmd = new MySqlCommand();
-                accCmd.CommandText = "SELECT Status FROM tbl_traderequests WHERE TargetSkillId = @sid AND Status = 'Accepted' LIMIT 1";
-                accCmd.Connection = conn;
-                accCmd.Parameters.AddWithValue("@sid", parsedSkillId);
-
-                object? acceptedStatus = null;
-                using (MySqlDataReader reader = accCmd.ExecuteReader())
-                {
-                    if (reader.Read() && reader[0] != DBNull.Value)
-                    {
-                        acceptedStatus = reader[0];
-                    }
-                }
+                // Guard: Ensure listing is still Active and owner hasn't blocked this student
+                MySqlCommand availCmd = new MySqlCommand();
+                availCmd.CommandText = @"SELECT COUNT(*) FROM tbl_skills s
+                                         WHERE s.SkillId = @sid
+                                           AND (s.Status = 'Active' OR s.Status IS NULL)
+                                           AND NOT EXISTS (
+                                               SELECT 1 FROM tbl_blocked_students b
+                                               WHERE b.BlockerUserId = s.UserId AND b.BlockedUserId = @uid
+                                           )";
+                availCmd.Connection = conn;
+                availCmd.Parameters.AddWithValue("@sid", parsedSkillId);
+                availCmd.Parameters.AddWithValue("@uid", UserSession.UserId);
+                int isAvailable = Convert.ToInt32(availCmd.ExecuteScalar());
                 conn.Close();
 
-                if (acceptedStatus != null && acceptedStatus != DBNull.Value)
+                if (isAvailable == 0)
                 {
                     MessageBox.Show(
-                        $"This skill listing is currently engaged in an ongoing trade with another student.\n\n" +
-                        "It is no longer available for new trade proposals at this time.",
-                        "Trade Already Ongoing",
+                        "This skill listing is no longer available for new trade proposals.",
+                        "Listing Unavailable",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information);
                     LoadMarketplaceCards(txtSearch.Text, cmbCategory.SelectedItem?.ToString() ?? "All Categories");

@@ -78,7 +78,7 @@ namespace Co_LAB
             lblHeaderSubtitle.Name = "lblHeaderSubtitle";
             lblHeaderSubtitle.Size = new Size(520, 17);
             lblHeaderSubtitle.TabIndex = 1;
-            lblHeaderSubtitle.Text = "View all registered accounts, update verification or blacklist status, and manage user roles.";
+            lblHeaderSubtitle.Text = "View all registered accounts and manage user roles (use Verification / Reports for account status).";
 
             pnlAdminBadge.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             pnlAdminBadge.BackColor = Color.FromArgb(20, 28, 23);
@@ -203,10 +203,11 @@ namespace Co_LAB
             lblStatus.Name = "lblStatus";
             lblStatus.Size = new Size(95, 15);
             lblStatus.TabIndex = 7;
-            lblStatus.Text = "Account Status";
+            lblStatus.Text = "Account Status (Read-Only)";
 
             cmbStatus.BackColor = Color.FromArgb(14, 20, 16);
             cmbStatus.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbStatus.Enabled = false;
             cmbStatus.FlatStyle = FlatStyle.Flat;
             cmbStatus.Font = new Font("Segoe UI", 9.5F);
             cmbStatus.ForeColor = Color.White;
@@ -378,7 +379,7 @@ namespace Co_LAB
             lblHint.Name = "lblHint";
             lblHint.Size = new Size(210, 15);
             lblHint.TabIndex = 3;
-            lblHint.Text = "Click any row to edit role or status";
+            lblHint.Text = "Click any row to view account or update role";
 
             lblTotalUsers.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             lblTotalUsers.AutoSize = true;

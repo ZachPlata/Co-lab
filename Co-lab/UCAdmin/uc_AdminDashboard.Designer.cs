@@ -298,7 +298,7 @@ namespace Co_LAB
             lblStatPendingTitle.Padding = new Padding(0, 12, 0, 0);
             lblStatPendingTitle.Size = new Size(215, 34);
             lblStatPendingTitle.TabIndex = 0;
-            lblStatPendingTitle.Text = "PENDING SKILLS REVIEW";
+            lblStatPendingTitle.Text = "FLAGGED SKILL LISTINGS";
             lblStatPendingTitle.TextAlign = ContentAlignment.TopCenter;
 
             // 

@@ -22,6 +22,7 @@ namespace Co_LAB
             };
 
             ApplicationConfiguration.Initialize();
+            DatabaseHelper.EnsureSchema();
             Application.ApplicationExit += (s, e) => { UserSession.EndSession(); };
 
             while (true)

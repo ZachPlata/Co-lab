@@ -15,7 +15,9 @@ namespace Co_LAB
         public class TradeRequestModel
         {
             public int RequestId { get; set; }
+            public int? RequesterUserId { get; set; }
             public string RequesterName { get; set; } = "";
+            public string RequesterEmail { get; set; } = "";
             public string RequesterProgram { get; set; } = "";
             public string Initials { get; set; } = "";
             public string WantsSkill { get; set; } = "";
@@ -24,7 +26,7 @@ namespace Co_LAB
             public string MeetingMode { get; set; } = "Face-to-Face";
             public string Location { get; set; } = "";
             public string Note { get; set; } = "";
-            public string Status { get; set; } = "PENDING"; // PENDING, ACCEPTED, COMPLETED, DECLINED
+            public string Status { get; set; } = "PENDING"; // PENDING, ACCEPTED, COMPLETED, DECLINED, WITHDRAWN
         }
 
         private List<TradeRequestModel> _requests = new List<TradeRequestModel>();
@@ -87,7 +89,9 @@ namespace Co_LAB
                 conn.Open();
                 cmd.CommandText = @"SELECT 
                                         r.RequestId, 
+                                        u.UserId AS RequesterUserId,
                                         r.SenderName AS RequesterName, 
+                                        r.SenderEmail AS RequesterEmail,
                                         COALESCE(u.College, 'UE Student') AS RequesterProgram, 
                                         s.SkillTitle AS WantsSkill, 
                                         r.OfferedSkillTitle AS OffersSkill, 
@@ -100,7 +104,7 @@ namespace Co_LAB
                                     INNER JOIN tbl_skills s ON r.TargetSkillId = s.SkillId 
                                     LEFT JOIN tbl_users u ON (r.SenderEmail != '' AND r.SenderEmail = u.Email) OR (r.SenderEmail = '' AND r.SenderName = u.FullName) 
                                     WHERE ((@uid > 0 AND s.UserId = @uid) OR (@user != '' AND s.OfferedBy = @user)) 
-                                      AND (r.Status != 'Declined') 
+                                      AND (r.Status NOT IN ('Declined', 'Withdrawn')) 
                                     ORDER BY r.RequestId DESC";
                 cmd.Connection = conn;
                 cmd.Parameters.AddWithValue("@uid", uid);
@@ -118,7 +122,9 @@ namespace Co_LAB
                         var req = new TradeRequestModel
                         {
                             RequestId = Convert.ToInt32(row["RequestId"]),
+                            RequesterUserId = row["RequesterUserId"] != DBNull.Value ? Convert.ToInt32(row["RequesterUserId"]) : null,
                             RequesterName = row["RequesterName"]?.ToString() ?? "",
+                            RequesterEmail = row["RequesterEmail"]?.ToString() ?? "",
                             RequesterProgram = row["RequesterProgram"]?.ToString() ?? "UE Student",
                             WantsSkill = row["WantsSkill"]?.ToString() ?? "",
                             OffersSkill = row["OffersSkill"]?.ToString() ?? "",
@@ -359,6 +365,13 @@ namespace Co_LAB
                     btnReject.Location = new Point(currentBtnX, btnY);
                     btnReject.Click += (s, e) => RejectRequest(req);
                     card.Controls.Add(btnReject);
+                    currentBtnX += 96;
+
+                    Button btnBlockPending = CreateButton("🚫 Block Student", Color.FromArgb(55, 25, 28), Color.FromArgb(248, 113, 113), new Size(125, 28));
+                    btnBlockPending.Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold);
+                    btnBlockPending.Location = new Point(currentBtnX, btnY);
+                    btnBlockPending.Click += (s, e) => BlockRequester(req);
+                    card.Controls.Add(btnBlockPending);
                     break;
 
                 case "ACCEPTED":
@@ -372,6 +385,13 @@ namespace Co_LAB
                     btnCancelOngoing.Location = new Point(currentBtnX, btnY);
                     btnCancelOngoing.Click += (s, e) => CancelOngoingTrade(req);
                     card.Controls.Add(btnCancelOngoing);
+                    currentBtnX += 128;
+
+                    Button btnBlockAccepted = CreateButton("🚫 Block Student", Color.FromArgb(55, 25, 28), Color.FromArgb(248, 113, 113), new Size(125, 28));
+                    btnBlockAccepted.Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold);
+                    btnBlockAccepted.Location = new Point(currentBtnX, btnY);
+                    btnBlockAccepted.Click += (s, e) => BlockRequester(req);
+                    card.Controls.Add(btnBlockAccepted);
                     break;
 
                 case "COMPLETED":
@@ -464,8 +484,7 @@ namespace Co_LAB
         private void CancelOngoingTrade(TradeRequestModel req)
         {
             var res = MessageBox.Show(
-                $"Are you sure you want to cancel this ongoing trade with {req.RequesterName}?\n\n" +
-                "Cancelling will return the skill listing to the marketplace so it becomes available again.",
+                $"Are you sure you want to cancel this ongoing trade with {req.RequesterName}?",
                 "Cancel Ongoing Trade",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning);
@@ -474,7 +493,124 @@ namespace Co_LAB
             {
                 UpdateDatabaseStatus(req.RequestId, "Declined");
                 LoadIncomingRequests();
-                MessageBox.Show($"Ongoing trade with {req.RequesterName} has been cancelled.\nYour skill listing is now active on the marketplace again.", "Trade Cancelled", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show($"Ongoing trade with {req.RequesterName} has been cancelled.", "Trade Cancelled", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+
+        private void BlockRequester(TradeRequestModel req)
+        {
+            if (req == null) return;
+
+            var res = MessageBox.Show(
+                $"Block {req.RequesterName} from requesting any of your skill listings?\n\n" +
+                "• All pending and ongoing trades from them will be declined (they will be notified that you declined).\n" +
+                "• All of your listings will be hidden from their marketplace until you unblock them in your Dashboard.",
+                "Block Student",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning);
+
+            if (res != DialogResult.Yes) return;
+
+            try
+            {
+                int blockerId = UserSession.UserId;
+                string blockerName = UserSession.FullName?.Trim() ?? string.Empty;
+                int blockedUserId = req.RequesterUserId ?? 0;
+
+                using MySqlConnection conn = DatabaseHelper.GetConnection();
+                conn.Open();
+
+                if (blockedUserId <= 0)
+                {
+                    using MySqlCommand lookup = new MySqlCommand(
+                        "SELECT UserId FROM tbl_users WHERE (@email != '' AND Email = @email) OR FullName = @name LIMIT 1", conn);
+                    lookup.Parameters.AddWithValue("@email", req.RequesterEmail ?? "");
+                    lookup.Parameters.AddWithValue("@name", req.RequesterName ?? "");
+                    object? uidObj = lookup.ExecuteScalar();
+                    if (uidObj != null && uidObj != DBNull.Value)
+                    {
+                        blockedUserId = Convert.ToInt32(uidObj);
+                    }
+                }
+
+                if (blockerId <= 0 || blockedUserId <= 0)
+                {
+                    MessageBox.Show("Could not resolve the student account to block.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
+                var declinedIds = new List<int>();
+                using MySqlTransaction tx = conn.BeginTransaction();
+                try
+                {
+                    using (MySqlCommand insBlock = new MySqlCommand(
+                        "INSERT IGNORE INTO tbl_blocked_students (BlockerUserId, BlockedUserId) VALUES (@blocker, @blocked)", conn, tx))
+                    {
+                        insBlock.Parameters.AddWithValue("@blocker", blockerId);
+                        insBlock.Parameters.AddWithValue("@blocked", blockedUserId);
+                        insBlock.ExecuteNonQuery();
+                    }
+
+                    using (MySqlCommand findOpen = new MySqlCommand(
+                        @"SELECT r.RequestId
+                          FROM tbl_traderequests r
+                          INNER JOIN tbl_skills s ON r.TargetSkillId = s.SkillId
+                          WHERE (s.UserId = @blocker OR (@blockerName != '' AND s.OfferedBy = @blockerName))
+                            AND ((@reqEmail != '' AND r.SenderEmail = @reqEmail) OR (@reqName != '' AND r.SenderName = @reqName))
+                            AND r.Status IN ('Pending', 'Accepted')", conn, tx))
+                    {
+                        findOpen.Parameters.AddWithValue("@blocker", blockerId);
+                        findOpen.Parameters.AddWithValue("@blockerName", blockerName);
+                        findOpen.Parameters.AddWithValue("@reqEmail", req.RequesterEmail ?? "");
+                        findOpen.Parameters.AddWithValue("@reqName", req.RequesterName ?? "");
+                        using MySqlDataReader r = findOpen.ExecuteReader();
+                        while (r.Read())
+                        {
+                            declinedIds.Add(Convert.ToInt32(r["RequestId"]));
+                        }
+                    }
+
+                    if (declinedIds.Count > 0)
+                    {
+                        using MySqlCommand decCmd = new MySqlCommand(
+                            @"UPDATE tbl_traderequests r
+                              INNER JOIN tbl_skills s ON r.TargetSkillId = s.SkillId
+                              SET r.Status = 'Declined'
+                              WHERE (s.UserId = @blocker OR (@blockerName != '' AND s.OfferedBy = @blockerName))
+                                AND ((@reqEmail != '' AND r.SenderEmail = @reqEmail) OR (@reqName != '' AND r.SenderName = @reqName))
+                                AND r.Status IN ('Pending', 'Accepted')", conn, tx);
+                        decCmd.Parameters.AddWithValue("@blocker", blockerId);
+                        decCmd.Parameters.AddWithValue("@blockerName", blockerName);
+                        decCmd.Parameters.AddWithValue("@reqEmail", req.RequesterEmail ?? "");
+                        decCmd.Parameters.AddWithValue("@reqName", req.RequesterName ?? "");
+                        decCmd.ExecuteNonQuery();
+                    }
+
+                    tx.Commit();
+                }
+                catch
+                {
+                    tx.Rollback();
+                    throw;
+                }
+                conn.Close();
+
+                string traderName = string.IsNullOrWhiteSpace(blockerName) ? "The trader" : blockerName;
+                foreach (int declinedId in declinedIds)
+                {
+                    NotificationHelper.NotifyTradeStatusUpdate(declinedId, "Declined", traderName);
+                }
+
+                LoadIncomingRequests();
+                MessageBox.Show(
+                    $"{req.RequesterName} has been blocked. Your listings are now hidden from their marketplace until you unblock them in your Dashboard.",
+                    "Student Blocked",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Could not block student: {ex.Message}", "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -492,46 +628,9 @@ namespace Co_LAB
                 cmd.Parameters.AddWithValue("@id", requestId);
                 cmd.ExecuteNonQuery();
 
-                if (string.Equals(newStatus, "Accepted", StringComparison.OrdinalIgnoreCase))
-                {
-                    // When a trade is accepted, pause listing so it displays as "ONGOING" on the marketplace
-                    MySqlCommand pauseCmd = new MySqlCommand();
-                    pauseCmd.CommandText = @"UPDATE tbl_skills SET Status = 'Paused' 
-                                             WHERE SkillId = (SELECT TargetSkillId FROM tbl_traderequests WHERE RequestId = @id)";
-                    pauseCmd.Connection = conn;
-                    pauseCmd.Parameters.AddWithValue("@id", requestId);
-                    pauseCmd.ExecuteNonQuery();
-                }
-                else if (string.Equals(newStatus, "Completed", StringComparison.OrdinalIgnoreCase))
-                {
-                    // When trade is completed, mark skill completed
-                    MySqlCommand compCmd = new MySqlCommand();
-                    compCmd.CommandText = @"UPDATE tbl_skills SET Status = 'Completed' 
-                                            WHERE SkillId = (SELECT TargetSkillId FROM tbl_traderequests WHERE RequestId = @id)";
-                    compCmd.Connection = conn;
-                    compCmd.Parameters.AddWithValue("@id", requestId);
-                    compCmd.ExecuteNonQuery();
-                }
-                else if (string.Equals(newStatus, "Declined", StringComparison.OrdinalIgnoreCase))
-                {
-                    // If declined and no other accepted trades exist for this skill, restore to Active
-                    MySqlCommand restoreCmd = new MySqlCommand();
-                    restoreCmd.CommandText = @"UPDATE tbl_skills s
-                                               SET s.Status = 'Active'
-                                               WHERE s.SkillId = (SELECT TargetSkillId FROM tbl_traderequests WHERE RequestId = @id)
-                                                 AND s.Status = 'Paused'
-                                                 AND NOT EXISTS (
-                                                     SELECT 1 FROM tbl_traderequests r2 
-                                                     WHERE r2.TargetSkillId = s.SkillId AND r2.Status = 'Accepted'
-                                                 )";
-                    restoreCmd.Connection = conn;
-                    restoreCmd.Parameters.AddWithValue("@id", requestId);
-                    restoreCmd.ExecuteNonQuery();
-                }
-
                 conn.Close();
 
-                // Notify requester of status change
+                // Notify requester of status change (listings remain Active and reusable for other trades)
                 string studentName = string.IsNullOrWhiteSpace(UserSession.FullName) ? "Skill Owner" : UserSession.FullName;
                 NotificationHelper.NotifyTradeStatusUpdate(requestId, newStatus, studentName);
             }

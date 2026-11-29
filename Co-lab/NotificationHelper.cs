@@ -68,7 +68,9 @@ namespace Co_LAB
                 {
                     int? ownerId = dt.Rows[0]["UserId"] != DBNull.Value ? Convert.ToInt32(dt.Rows[0]["UserId"]) : null;
                     string ownerEmail = dt.Rows[0]["Email"]?.ToString() ?? "";
+                    string ownerName = dt.Rows[0]["OfferedBy"]?.ToString() ?? "the trader";
 
+                    // Notify the trader (listing owner)
                     SendNotification(
                         ownerId,
                         ownerEmail,
@@ -77,6 +79,19 @@ namespace Co_LAB
                         $"{senderName} sent you a trade proposal for your skill \"{skillTitle}\".",
                         "TradeRequest",
                         requestId);
+
+                    // Notify the requester that they placed an ongoing trade request
+                    if (!string.IsNullOrWhiteSpace(senderEmail))
+                    {
+                        SendNotification(
+                            UserSession.UserId > 0 ? UserSession.UserId : null,
+                            senderEmail,
+                            "Student",
+                            "📤 Ongoing Trade Request Placed",
+                            $"You have placed an ongoing trade request to {ownerName} for \"{skillTitle}\".",
+                            "TradeUpdate",
+                            requestId);
+                    }
                 }
             }
             catch (Exception ex)
@@ -145,6 +160,55 @@ namespace Co_LAB
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Error creating trade status update notification: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Sends a notification to the skill listing owner when a requester withdraws a trade proposal.
+        /// </summary>
+        public static void NotifyTradeWithdrawn(int requestId, string withdrawnByName = "")
+        {
+            try
+            {
+                using MySqlConnection conn = DatabaseHelper.GetConnection();
+                MySqlCommand cmd = new MySqlCommand();
+                DataSet ds = new DataSet();
+                MySqlDataAdapter da = new MySqlDataAdapter();
+                conn.Open();
+                cmd.CommandText = @"SELECT r.SenderName, s.UserId AS OwnerId, s.SkillTitle, u.Email AS OwnerEmail
+                                    FROM tbl_traderequests r
+                                    INNER JOIN tbl_skills s ON r.TargetSkillId = s.SkillId
+                                    LEFT JOIN tbl_users u ON s.UserId = u.UserId
+                                    WHERE r.RequestId = @rid LIMIT 1";
+                cmd.Connection = conn;
+                cmd.Parameters.AddWithValue("@rid", requestId);
+                da.SelectCommand = cmd;
+                da.Fill(ds, "req");
+                conn.Close();
+
+                DataTable dt = ds.Tables["req"]!;
+                if (dt != null && dt.Rows.Count > 0)
+                {
+                    int? ownerId = dt.Rows[0]["OwnerId"] != DBNull.Value ? Convert.ToInt32(dt.Rows[0]["OwnerId"]) : null;
+                    string ownerEmail = dt.Rows[0]["OwnerEmail"]?.ToString() ?? "";
+                    string skillTitle = dt.Rows[0]["SkillTitle"]?.ToString() ?? "Skill";
+                    string requester = string.IsNullOrWhiteSpace(withdrawnByName)
+                        ? (dt.Rows[0]["SenderName"]?.ToString() ?? "A student")
+                        : withdrawnByName;
+
+                    SendNotification(
+                        ownerId,
+                        ownerEmail,
+                        "Student",
+                        "↩️ Trade Request Withdrawn",
+                        $"{requester} withdrew their trade request for your skill \"{skillTitle}\".",
+                        "TradeUpdate",
+                        requestId);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Error creating trade withdrawn notification: {ex.Message}");
             }
         }
 

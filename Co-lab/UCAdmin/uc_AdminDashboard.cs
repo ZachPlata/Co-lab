@@ -114,7 +114,7 @@ namespace Co_LAB
                     lblActiveSkillCount.Text = r2.Read() && r2[0] != DBNull.Value ? r2[0].ToString() : "0";
                 }
 
-                MySqlCommand c3 = new MySqlCommand("SELECT COUNT(*) FROM tbl_skills WHERE Status = 'Under Review'", conn);
+                MySqlCommand c3 = new MySqlCommand("SELECT COUNT(*) FROM tbl_skills WHERE Status = 'Flagged'", conn);
                 using (MySqlDataReader r3 = c3.ExecuteReader())
                 {
                     lblPendingSkillCount.Text = r3.Read() && r3[0] != DBNull.Value ? r3[0].ToString() : "0";

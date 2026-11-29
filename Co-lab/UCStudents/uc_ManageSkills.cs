@@ -422,9 +422,31 @@ namespace Co_LAB
             }
 
             string currentStatus = row.Cells["Status"]?.Value?.ToString() ?? "Active";
+
+            if (string.Equals(currentStatus, "Flagged", StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show(
+                    "This listing is currently flagged for Admin moderation review and cannot be activated until an Admin approves it.",
+                    "Listing Flagged",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (!string.Equals(currentStatus, "Active", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(currentStatus, "Paused", StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show(
+                    $"Listings with status '{currentStatus}' cannot be paused or resumed.",
+                    "Action Not Allowed",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+                return;
+            }
+
             string newStatus = string.Equals(currentStatus, "Active", StringComparison.OrdinalIgnoreCase) ? "Paused" : "Active";
 
-            btnPublishListing.Enabled = false;
+            btnToggleStatus.Enabled = false;
             try
             {
                 using MySqlConnection conn = DatabaseHelper.GetConnection();
@@ -447,13 +469,17 @@ namespace Co_LAB
             {
                 MessageBox.Show($"Error updating status: {ex.Message}", "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+            finally
+            {
+                if (!IsDisposed) btnToggleStatus.Enabled = true;
+            }
         }
 
         private void btnDeleteListing_Click(object sender, EventArgs e)
         {
             if (dgvMyListings.SelectedRows.Count == 0)
             {
-                MessageBox.Show("Please select a listing from the table to delete.", "Select Listing", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Please select a listing from the table to archive.", "Select Listing", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
@@ -467,32 +493,101 @@ namespace Co_LAB
 
             string skillTitle = row.Cells["Offered Skill"]?.Value?.ToString() ?? "this listing";
 
-            if (MessageBox.Show($"Are you sure you want to delete '{skillTitle}' from the marketplace?\n\n(This will not delete the skill from your profile bio).", "Confirm Delete", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
-            {
-                return;
-            }
-
-            btnPublishListing.Enabled = false;
+            btnDeleteListing.Enabled = false;
             try
             {
+                using MySqlConnection checkConn = DatabaseHelper.GetConnection();
+                checkConn.Open();
+                using (MySqlCommand acceptedCmd = new MySqlCommand(
+                    "SELECT COUNT(*) FROM tbl_traderequests WHERE TargetSkillId = @id AND Status = 'Accepted'", checkConn))
+                {
+                    acceptedCmd.Parameters.AddWithValue("@id", skillId);
+                    int ongoingCount = Convert.ToInt32(acceptedCmd.ExecuteScalar());
+                    if (ongoingCount > 0)
+                    {
+                        MessageBox.Show(
+                            $"Cannot archive '{skillTitle}' while it has {ongoingCount} ongoing (Accepted) trade(s).\n\nPlease complete or cancel ongoing trades in 'Trade Requests' first.",
+                            "Ongoing Trade Active",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning);
+                        return;
+                    }
+                }
+                checkConn.Close();
+
+                if (MessageBox.Show(
+                    $"Are you sure you want to archive '{skillTitle}'?\n\nThis will hide it from the marketplace, preserve your past trade history, and automatically decline any remaining pending requests.",
+                    "Confirm Archive",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question) != DialogResult.Yes)
+                {
+                    return;
+                }
+
+                var declinedRequestIds = new System.Collections.Generic.List<int>();
+
                 using MySqlConnection conn = DatabaseHelper.GetConnection();
-                MySqlCommand cmd = new MySqlCommand();
                 conn.Open();
-                cmd.CommandText = "DELETE FROM tbl_skills WHERE SkillId = @id";
-                cmd.Connection = conn;
-                cmd.Parameters.AddWithValue("@id", skillId);
-                int rows = cmd.ExecuteNonQuery();
+                using MySqlTransaction tx = conn.BeginTransaction();
+                try
+                {
+                    using (MySqlCommand findPending = new MySqlCommand(
+                        "SELECT RequestId FROM tbl_traderequests WHERE TargetSkillId = @id AND Status = 'Pending'", conn, tx))
+                    {
+                        findPending.Parameters.AddWithValue("@id", skillId);
+                        using MySqlDataReader r = findPending.ExecuteReader();
+                        while (r.Read())
+                        {
+                            declinedRequestIds.Add(Convert.ToInt32(r["RequestId"]));
+                        }
+                    }
+
+                    using (MySqlCommand archiveCmd = new MySqlCommand(
+                        "UPDATE tbl_skills SET Status = 'Archived' WHERE SkillId = @id", conn, tx))
+                    {
+                        archiveCmd.Parameters.AddWithValue("@id", skillId);
+                        archiveCmd.ExecuteNonQuery();
+                    }
+
+                    if (declinedRequestIds.Count > 0)
+                    {
+                        using MySqlCommand declineCmd = new MySqlCommand(
+                            "UPDATE tbl_traderequests SET Status = 'Declined' WHERE TargetSkillId = @id AND Status = 'Pending'", conn, tx);
+                        declineCmd.Parameters.AddWithValue("@id", skillId);
+                        declineCmd.ExecuteNonQuery();
+                    }
+
+                    tx.Commit();
+                }
+                catch
+                {
+                    tx.Rollback();
+                    throw;
+                }
                 conn.Close();
 
-                if (rows > 0)
+                string ownerName = string.IsNullOrWhiteSpace(UserSession.FullName) ? "The skill owner" : UserSession.FullName;
+                foreach (int reqId in declinedRequestIds)
                 {
-                    MessageBox.Show("Listing deleted successfully.", "Deleted", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    LoadMyListings();
+                    NotificationHelper.NotifyTradeStatusUpdate(reqId, "Declined", ownerName);
                 }
+
+                MessageBox.Show(
+                    declinedRequestIds.Count > 0
+                        ? $"Listing archived. {declinedRequestIds.Count} pending request(s) were automatically declined and notified."
+                        : "Listing archived successfully. Past trade history has been preserved.",
+                    "Archived",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+                LoadMyListings();
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error deleting listing: {ex.Message}", "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show($"Error archiving listing: {ex.Message}", "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                if (!IsDisposed) btnDeleteListing.Enabled = true;
             }
         }
 

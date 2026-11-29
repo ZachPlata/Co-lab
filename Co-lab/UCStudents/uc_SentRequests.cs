@@ -277,6 +277,9 @@ namespace Co_LAB
                 case "DECLINED":
                     lblStatus.ForeColor = Color.FromArgb(239, 68, 68);
                     break;
+                case "WITHDRAWN":
+                    lblStatus.ForeColor = Color.FromArgb(148, 163, 184);
+                    break;
                 default:
                     lblStatus.ForeColor = Color.FromArgb(234, 179, 8);
                     break;
@@ -331,8 +334,8 @@ namespace Co_LAB
 
             if (req.Status == "PENDING" || req.Status == "ACCEPTED")
             {
-                string cancelText = req.Status == "ACCEPTED" ? "✕ Cancel Trade" : "✕ Cancel Proposal";
-                Button btnCancel = CreateButton(cancelText, Color.FromArgb(185, 28, 28), Color.White, new Size(130, 28));
+                string cancelText = req.Status == "ACCEPTED" ? "✕ Withdraw Trade" : "✕ Withdraw Proposal";
+                Button btnCancel = CreateButton(cancelText, Color.FromArgb(185, 28, 28), Color.White, new Size(145, 28));
                 btnCancel.Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold);
                 btnCancel.Location = new Point(currentBtnX, btnY);
                 btnCancel.Click += (s, e) => CancelProposal(req);
@@ -360,47 +363,28 @@ namespace Co_LAB
 
         private void CancelProposal(SentRequestModel req)
         {
-            if (MessageBox.Show($"Are you sure you want to cancel this trade proposal to {req.RecipientName}?", "Confirm Cancel", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            if (MessageBox.Show($"Are you sure you want to withdraw this trade proposal to {req.RecipientName}?", "Confirm Withdraw", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                 return;
 
             try
             {
-                // Restore skill to Active if this request was accepted or paused
-                try
-                {
-                    using MySqlConnection restoreConn = DatabaseHelper.GetConnection();
-                    MySqlCommand restoreCmd = new MySqlCommand();
-                    restoreConn.Open();
-                    restoreCmd.CommandText = @"UPDATE tbl_skills s
-                                               SET s.Status = 'Active'
-                                               WHERE s.SkillId = (SELECT TargetSkillId FROM tbl_traderequests WHERE RequestId = @id)
-                                                 AND s.Status = 'Paused'
-                                                 AND NOT EXISTS (
-                                                     SELECT 1 FROM tbl_traderequests r2 
-                                                     WHERE r2.TargetSkillId = s.SkillId AND r2.Status = 'Accepted' AND r2.RequestId != @id
-                                                 )";
-                    restoreCmd.Connection = restoreConn;
-                    restoreCmd.Parameters.AddWithValue("@id", req.RequestId);
-                    restoreCmd.ExecuteNonQuery();
-                    restoreConn.Close();
-                }
-                catch { }
-
                 using MySqlConnection conn = DatabaseHelper.GetConnection();
                 MySqlCommand cmd = new MySqlCommand();
                 conn.Open();
-                cmd.CommandText = "DELETE FROM tbl_traderequests WHERE RequestId = @id";
+                cmd.CommandText = "UPDATE tbl_traderequests SET Status = 'Withdrawn' WHERE RequestId = @id";
                 cmd.Connection = conn;
                 cmd.Parameters.AddWithValue("@id", req.RequestId);
                 cmd.ExecuteNonQuery();
                 conn.Close();
 
+                NotificationHelper.NotifyTradeWithdrawn(req.RequestId, UserSession.FullName ?? "");
+
                 LoadSentRequests();
-                MessageBox.Show("Your trade proposal has been cancelled.", "Cancelled", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Your trade proposal has been withdrawn.", "Withdrawn", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error cancelling proposal: {ex.Message}", "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show($"Error withdrawing proposal: {ex.Message}", "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
