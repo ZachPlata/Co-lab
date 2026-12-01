@@ -14,10 +14,8 @@ namespace Co_LAB.UCStudents
         {
             InitializeComponent();
 
-            // Connect close button to close host Form
             btnCancel.Click += (s, e) => this.FindForm()?.Close();
 
-            // Avatar painting
             pnlAvatar.Paint += PnlAvatar_Paint;
         }
 
@@ -33,9 +31,6 @@ namespace Co_LAB.UCStudents
             pe.Graphics.DrawString(_initials, font, textBrush, new RectangleF(0, 0, pnlAvatar.Width, pnlAvatar.Height), sf);
         }
 
-        /// <summary>
-        /// Populates the transaction details UI with information from a sent request.
-        /// </summary>
         public void LoadDetails(
             string recipientName,
             string recipientDept,
@@ -51,22 +46,15 @@ namespace Co_LAB.UCStudents
             _initials = ExtractInitials(lblUserName.Text);
             pnlAvatar.Invalidate();
 
-            // They Offer (Target Skill you requested)
             textBox1.Text = string.IsNullOrWhiteSpace(targetSkill) ? "Not specified" : targetSkill;
 
-            // You Offered (Your offered skill title)
             textBox2.Text = string.IsNullOrWhiteSpace(whatIOffered) ? "Not specified" : whatIOffered;
 
-            // Exchange Format / Trade Mode & Location
             textBox3.Text = string.IsNullOrWhiteSpace(tradeModeAndLocation) ? "Not specified" : tradeModeAndLocation;
 
-            // Additional Notes / Message
             txtNotes.Text = string.IsNullOrWhiteSpace(notes) ? "No additional notes provided." : notes;
         }
 
-        /// <summary>
-        /// Overload that directly binds from uc_SentRequests.SentRequestModel.
-        /// </summary>
         public void LoadDetails(uc_SentRequests.SentRequestModel req)
         {
             if (req == null) return;
@@ -100,9 +88,6 @@ namespace Co_LAB.UCStudents
             );
         }
 
-        /// <summary>
-        /// Overload that directly binds from uc_IncomingRequests.TradeRequestModel.
-        /// </summary>
         public void LoadDetails(uc_IncomingRequests.TradeRequestModel req)
         {
             if (req == null) return;
@@ -125,9 +110,6 @@ namespace Co_LAB.UCStudents
                 modeAndLoc = "Not specified";
             }
 
-            // For incoming requests:
-            // "They Offer:" is what the requester is offering (OffersSkill).
-            // "You Offered:" is what the requester wants from your listings (WantsSkill).
             LoadDetails(
                 req.RequesterName,
                 req.RequesterProgram,

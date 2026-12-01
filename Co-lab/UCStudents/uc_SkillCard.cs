@@ -25,7 +25,6 @@ namespace Co_LAB.UCStudents
 
         public CardTradeState CurrentState { get; private set; } = CardTradeState.Available;
 
-        // Events exposed to parent (uc_SkillExchange)
         public event EventHandler<SkillCardEventArgs>? RequestTradeClicked;
         public event EventHandler<SkillCardEventArgs>? ReportClicked;
 
@@ -34,9 +33,6 @@ namespace Co_LAB.UCStudents
             InitializeComponent();
         }
 
-        /// <summary>
-        /// Populates the designer card with values from a database DataRow.
-        /// </summary>
         public void BindData(DataRow row)
         {
             SkillId = row["SkillId"]?.ToString() ?? "0";
@@ -53,10 +49,6 @@ namespace Co_LAB.UCStudents
             lblOfferedBy.Text = "👤 " + OfferedBy;
         }
 
-        /// <summary>
-        /// Sets the trade state of the card: Available, OngoingTrade, UserPending, or OwnListing.
-        /// When in an ongoing trade, keeps the card visible with an "ONGOING" status badge and disables the trade button.
-        /// </summary>
         public void SetTradeState(CardTradeState state)
         {
             CurrentState = state;
@@ -66,7 +58,7 @@ namespace Co_LAB.UCStudents
                 case CardTradeState.OngoingTrade:
                     lblOngoingBadge.Text = "● ONGOING";
                     lblOngoingBadge.BackColor = Color.FromArgb(70, 48, 15);
-                    lblOngoingBadge.ForeColor = Color.FromArgb(251, 191, 36); // Amber Gold
+                    lblOngoingBadge.ForeColor = Color.FromArgb(251, 191, 36);
                     lblOngoingBadge.Visible = true;
                     lblOngoingBadge.Location = new Point(Width - lblOngoingBadge.PreferredWidth - 14, 10);
                     lblDeliveryMode.Visible = false;
@@ -83,14 +75,14 @@ namespace Co_LAB.UCStudents
                 case CardTradeState.UserPending:
                     lblOngoingBadge.Text = "⏳ REQUEST SENT";
                     lblOngoingBadge.BackColor = Color.FromArgb(20, 60, 35);
-                    lblOngoingBadge.ForeColor = Color.FromArgb(134, 239, 172); // Light mint green
+                    lblOngoingBadge.ForeColor = Color.FromArgb(134, 239, 172);
                     lblOngoingBadge.Visible = true;
                     lblOngoingBadge.Location = new Point(Width - lblOngoingBadge.PreferredWidth - 14, 10);
                     lblDeliveryMode.Visible = false;
 
                     btnRequestTrade.Text = "⏳ Request Sent";
                     btnRequestTrade.Enabled = true;
-                    btnRequestTrade.BackColor = Color.FromArgb(28, 90, 50); // Vibrant forest green
+                    btnRequestTrade.BackColor = Color.FromArgb(28, 90, 50);
                     btnRequestTrade.ForeColor = Color.FromArgb(240, 253, 244);
                     btnRequestTrade.FlatAppearance.BorderColor = Color.FromArgb(74, 222, 128);
                     btnRequestTrade.FlatAppearance.BorderSize = 1;
@@ -104,8 +96,8 @@ namespace Co_LAB.UCStudents
 
                     btnRequestTrade.Text = "👤 Your Skill";
                     btnRequestTrade.Enabled = true;
-                    btnRequestTrade.BackColor = Color.FromArgb(24, 75, 42); // Clean dark emerald green
-                    btnRequestTrade.ForeColor = Color.FromArgb(187, 247, 208); // Light emerald text
+                    btnRequestTrade.BackColor = Color.FromArgb(24, 75, 42);
+                    btnRequestTrade.ForeColor = Color.FromArgb(187, 247, 208);
                     btnRequestTrade.FlatAppearance.BorderColor = Color.FromArgb(46, 125, 70);
                     btnRequestTrade.FlatAppearance.BorderSize = 1;
                     btnRequestTrade.Cursor = Cursors.Default;

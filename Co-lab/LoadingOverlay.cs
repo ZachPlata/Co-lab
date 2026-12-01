@@ -6,10 +6,6 @@ using System.Windows.Forms;
 
 namespace Co_LAB
 {
-    /// <summary>
-    /// Displays a solid, opaque loading screen with a 60 FPS animated spinner over a target panel
-    /// on a dedicated STA UI thread until the new UserControl has finished loading and painting.
-    /// </summary>
     public sealed class LoadingOverlay : IDisposable
     {
         private static int _activeCount;
@@ -54,7 +50,6 @@ namespace Co_LAB
             _uiThread.IsBackground = true;
             _uiThread.Start();
 
-            // Wait until the solid cover is painted on screen before loading begins
             _ready.Wait(300);
         }
 
@@ -102,7 +97,7 @@ namespace Co_LAB
                 get
                 {
                     CreateParams cp = base.CreateParams;
-                    cp.ExStyle |= 0x08000000; // WS_EX_NOACTIVATE
+                    cp.ExStyle |= 0x08000000;
                     return cp;
                 }
             }
@@ -114,11 +109,11 @@ namespace Co_LAB
                 StartPosition = FormStartPosition.Manual;
                 Bounds = bounds;
                 ShowInTaskbar = false;
-                BackColor = Color.FromArgb(15, 20, 16); // Solid opaque dark background
+                BackColor = Color.FromArgb(15, 20, 16);
                 Opacity = 1.0;
                 DoubleBuffered = true;
 
-                _animTimer = new System.Windows.Forms.Timer { Interval = 16 }; // ~60 FPS
+                _animTimer = new System.Windows.Forms.Timer { Interval = 16 };
                 _animTimer.Tick += (s, e) =>
                 {
                     _angle = (_angle + 10f) % 360f;
@@ -145,13 +140,11 @@ namespace Co_LAB
                 int cy = ClientSize.Height / 2 - 14;
                 Rectangle rect = new Rectangle(cx - spinnerSize / 2, cy - spinnerSize / 2, spinnerSize, spinnerSize);
 
-                // Subtle background track
                 using (Pen trackPen = new Pen(Color.FromArgb(36, 52, 40), 4.5f))
                 {
                     g.DrawEllipse(trackPen, rect);
                 }
 
-                // Emerald green rotating arc
                 using (Pen arcPen = new Pen(Color.FromArgb(74, 222, 128), 4.5f))
                 {
                     arcPen.StartCap = LineCap.Round;
@@ -159,7 +152,6 @@ namespace Co_LAB
                     g.DrawArc(arcPen, rect, _angle, 100f);
                 }
 
-                // Loading label
                 using (Font font = new Font("Segoe UI Semibold", 10F, FontStyle.Bold))
                 using (Brush textBrush = new SolidBrush(Color.FromArgb(212, 212, 216)))
                 {

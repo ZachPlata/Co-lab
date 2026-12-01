@@ -11,7 +11,6 @@ namespace Co_LAB
     [System.ComponentModel.DesignerCategory("UserControl")]
     public partial class uc_IncomingRequests : UserControl
     {
-        // Internal data model matching tbl_traderequests schema
         public class TradeRequestModel
         {
             public int RequestId { get; set; }
@@ -26,7 +25,7 @@ namespace Co_LAB
             public string MeetingMode { get; set; } = "Face-to-Face";
             public string Location { get; set; } = "";
             public string Note { get; set; } = "";
-            public string Status { get; set; } = "PENDING"; // PENDING, ACCEPTED, COMPLETED, DECLINED, WITHDRAWN
+            public string Status { get; set; } = "PENDING";
         }
 
         private List<TradeRequestModel> _requests = new List<TradeRequestModel>();
@@ -61,10 +60,6 @@ namespace Co_LAB
             }
         }
 
-        /// <summary>
-        /// Loads real incoming trade proposals from tbl_traderequests joined to tbl_skills for this student.
-        /// No fake seeded mock data.
-        /// </summary>
         public void LoadIncomingRequests(bool isBackgroundTick = false)
         {
             var loadedList = new List<TradeRequestModel>();
@@ -145,7 +140,6 @@ namespace Co_LAB
                 System.Diagnostics.Debug.WriteLine($"Error loading incoming requests: {ex.Message}");
             }
 
-            // Fingerprint check: avoid redrawing if nothing changed during timer ticks
             string currentFingerprint = string.Join(";", loadedList.Select(r => $"{r.RequestId}:{r.Status}"));
             if (isBackgroundTick && currentFingerprint == _lastFingerprint)
             {
@@ -157,10 +151,6 @@ namespace Co_LAB
             RenderCards();
         }
 
-        /// <summary>
-        /// Renders all request cards inside the vertical scrollable FlowLayoutPanel.
-        /// Shows empty state message if no requests exist.
-        /// </summary>
         private void RenderCards()
         {
             flpRequests.SuspendLayout();
@@ -213,9 +203,6 @@ namespace Co_LAB
             }
         }
 
-        /// <summary>
-        /// Creates a card panel matching the dark theme design.
-        /// </summary>
         private Panel CreateRequestCard(TradeRequestModel req, int cardWidth)
         {
             Panel card = new Panel
@@ -236,7 +223,6 @@ namespace Co_LAB
                 e.Graphics.DrawPath(pen, path);
             };
 
-            // 1. Circular Avatar with initials
             Panel avatar = new Panel
             {
                 Size = new Size(42, 42),
@@ -260,7 +246,6 @@ namespace Co_LAB
             };
             card.Controls.Add(avatar);
 
-            // 2. Title Label: "Request from: [Name] ([Program])"
             Label lblHeader = new Label
             {
                 Text = $"Request from: {req.RequesterName} ({req.RequesterProgram})",
@@ -271,7 +256,6 @@ namespace Co_LAB
             };
             card.Controls.Add(lblHeader);
 
-            // 3. Status Badge (top right)
             Label lblStatus = new Label
             {
                 Text = req.Status,
@@ -285,16 +269,16 @@ namespace Co_LAB
             switch (req.Status)
             {
                 case "PENDING":
-                    lblStatus.ForeColor = Color.FromArgb(234, 179, 8); // Amber
+                    lblStatus.ForeColor = Color.FromArgb(234, 179, 8);
                     break;
                 case "ACCEPTED":
-                    lblStatus.ForeColor = Color.FromArgb(74, 222, 128); // Green
+                    lblStatus.ForeColor = Color.FromArgb(74, 222, 128);
                     break;
                 case "COMPLETED":
-                    lblStatus.ForeColor = Color.FromArgb(161, 161, 170); // Muted gray
+                    lblStatus.ForeColor = Color.FromArgb(161, 161, 170);
                     break;
                 case "DECLINED":
-                    lblStatus.ForeColor = Color.FromArgb(239, 68, 68); // Red
+                    lblStatus.ForeColor = Color.FromArgb(239, 68, 68);
                     break;
                 default:
                     lblStatus.ForeColor = Color.FromArgb(234, 179, 8);
@@ -302,7 +286,6 @@ namespace Co_LAB
             }
             card.Controls.Add(lblStatus);
 
-            // 4. Trade Offer Detail: Wants: "[Wants]" ⇌ Offers: "[Offers]"
             Label lblExchange = new Label
             {
                 Text = $"Wants: \"{req.WantsSkill}\"  ⇌  Offers: \"{req.OffersSkill}\"",
@@ -313,7 +296,6 @@ namespace Co_LAB
             };
             card.Controls.Add(lblExchange);
 
-            // 5. Date & Location info
             string locText = string.IsNullOrWhiteSpace(req.Location) ? "" : $"  📍  {req.Location}";
             Label lblMeta = new Label
             {
@@ -325,7 +307,6 @@ namespace Co_LAB
             };
             card.Controls.Add(lblMeta);
 
-            // 6. Note / Message
             string noteText = string.IsNullOrWhiteSpace(req.Note) ? "No message provided." : $"Note: \"{req.Note}\"";
             Label lblNote = new Label
             {
@@ -338,18 +319,15 @@ namespace Co_LAB
             };
             card.Controls.Add(lblNote);
 
-            // 7. Action Buttons (bottom row)
             int btnY = 124;
             int currentBtnX = 70;
 
-            // Details Button
             Button btnDetails = CreateButton("Details", Color.FromArgb(32, 45, 36), Color.FromArgb(220, 235, 225), new Size(78, 28));
             btnDetails.Location = new Point(currentBtnX, btnY);
             btnDetails.Click += (s, e) => ShowRequestDetails(req);
             card.Controls.Add(btnDetails);
             currentBtnX += 86;
 
-            // Conditional Action Buttons based on status
             switch (req.Status)
             {
                 case "PENDING":
@@ -630,7 +608,6 @@ namespace Co_LAB
 
                 conn.Close();
 
-                // Notify requester of status change (listings remain Active and reusable for other trades)
                 string studentName = string.IsNullOrWhiteSpace(UserSession.FullName) ? "Skill Owner" : UserSession.FullName;
                 NotificationHelper.NotifyTradeStatusUpdate(requestId, newStatus, studentName);
             }

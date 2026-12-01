@@ -31,9 +31,6 @@ namespace Co_LAB
             LoadCategories();
         }
 
-        /// <summary>
-        /// Loads categories from the database into the DataGridView with optional search keyword filtering.
-        /// </summary>
         public void LoadCategories(string searchKeyword = "")
         {
             try
@@ -74,9 +71,6 @@ namespace Co_LAB
             }
         }
 
-        /// <summary>
-        /// Calculates and displays the total count of skills currently tagged with categories.
-        /// </summary>
         private void UpdateTotalListingsTagged()
         {
             try
@@ -102,10 +96,6 @@ namespace Co_LAB
             }
         }
 
-        // ==========================================
-        // GRID EVENTS & CELL ACTIONS
-        // ==========================================
-
         private void dgvCategories_SelectionChanged(object sender, EventArgs e)
         {
             if (dgvCategories.SelectedRows.Count == 0)
@@ -130,10 +120,6 @@ namespace Co_LAB
         {
             LoadCategories(txtSearch.Text);
         }
-
-        // ==========================================
-        // BUTTON HANDLERS (ADD / UPDATE / DELETE / CLEAR)
-        // ==========================================
 
         private void btnAddCategory_Click(object sender, EventArgs e)
         {
@@ -165,7 +151,6 @@ namespace Co_LAB
                 using MySqlConnection conn = DatabaseHelper.GetConnection();
                 conn.Open();
 
-                // Check for duplicates
                 MySqlCommand dupCmd = new MySqlCommand();
                 dupCmd.CommandText = "SELECT COUNT(*) FROM tbl_categories WHERE LOWER(CategoryName) = LOWER(@name)";
                 dupCmd.Connection = conn;
@@ -245,7 +230,6 @@ namespace Co_LAB
                 using MySqlConnection conn = DatabaseHelper.GetConnection();
                 conn.Open();
 
-                // Check if new name conflicts with another category
                 MySqlCommand dupCmd = new MySqlCommand();
                 dupCmd.CommandText = "SELECT COUNT(*) FROM tbl_categories WHERE LOWER(CategoryName) = LOWER(@name) AND CategoryId != @id";
                 dupCmd.Connection = conn;
@@ -438,10 +422,6 @@ namespace Co_LAB
                 btnDelete.ForeColor = Color.FromArgb(120, 140, 125);
             }
         }
-
-        // ==========================================
-        // CUSTOM ROUNDED CORNERS PAINT
-        // ==========================================
 
         private void RoundPanel_Paint(object? sender, PaintEventArgs e)
         {

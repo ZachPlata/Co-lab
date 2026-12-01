@@ -12,10 +12,6 @@ namespace Co_LAB
             return new MySqlConnection(ConnectionString);
         }
 
-        /// <summary>
-        /// Idempotently applies lightweight schema updates (Withdrawn status, tbl_blocked_students, Flagged normalization)
-        /// so existing local databases work without requiring a full re-import.
-        /// </summary>
         public static void EnsureSchema()
         {
             try
@@ -52,7 +48,6 @@ namespace Co_LAB
                     }
                 }
 
-                // Normalize any legacy 'Under Review' listings to 'Flagged'
                 using (MySqlCommand normCmd = new MySqlCommand(
                     "UPDATE tbl_skills SET Status = 'Flagged' WHERE Status = 'Under Review'", conn))
                 {
@@ -63,7 +58,6 @@ namespace Co_LAB
             }
             catch
             {
-                // Ignore if database is offline at startup
             }
         }
     }

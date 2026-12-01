@@ -46,17 +46,14 @@ namespace Co_LAB
         {
             if (DesignMode) return;
 
-            // Reflect current student name in header and dashboard button
             lblWelcome.Text = $"Welcome, {CurrentStudentName}";
             btn_UserDashboard.Text = $"👤 {CurrentStudentName} (Dashboard)";
 
             InitializeStatusBanners();
             LayoutHeaderControls();
 
-            // Initialize notifications UI
             InitializeNotificationUI();
 
-            // Activate User Dashboard first so students can review/add their known skills
             btn_UserDashboard.PerformClick();
         }
 
@@ -82,10 +79,9 @@ namespace Co_LAB
                 _notificationPanel.Visible = false;
             };
 
-            // Background timer to refresh notifications live & heartbeat session
             _notifTimer = new System.Windows.Forms.Timer
             {
-                Interval = 5000 // Every 5 seconds
+                Interval = 5000
             };
             _notifTimer.Tick += (s, e) =>
             {
@@ -93,7 +89,6 @@ namespace Co_LAB
             };
             _notifTimer.Start();
 
-            // Initial heartbeat, sync & check
             HandleHeartbeatAndNotifications();
             NotificationHelper.SyncExistingPendingNotifications();
         }
@@ -181,7 +176,6 @@ namespace Co_LAB
                     btnNotificationBell.FlatAppearance.BorderColor = Color.FromArgb(46, 125, 70);
                 }
 
-                // Update sidebar badge for pending incoming requests
                 using MySqlConnection conn = DatabaseHelper.GetConnection();
                 MySqlCommand cmd = new MySqlCommand();
                 conn.Open();
@@ -218,18 +212,10 @@ namespace Co_LAB
             }
         }
 
-        // ==========================================
-        // NAVIGATION SHORTCUTS
-        // ==========================================
-
         public void NavigateToSkillExchange() => btn_SkillExchange.PerformClick();
         public void NavigateToManageSkills() => btn_ManageSkills.PerformClick();
         public void NavigateToTradeRequests() => btn_TradeRequests.PerformClick();
         public void NavigateToUserDashboard() => btn_UserDashboard.PerformClick();
-
-        // ==========================================
-        // SIDEBAR BUTTON CLICK EVENTS (TRANSITIONS)
-        // ==========================================
 
         private void LoadContentControl(Func<UserControl> createControl)
         {
@@ -303,7 +289,7 @@ namespace Co_LAB
                 if (btn == activeButton)
                 {
                     btn.BackColor = Color.FromArgb(20, 28, 23);
-                    btn.ForeColor = Color.FromArgb(74, 222, 128); // Emerald Green
+                    btn.ForeColor = Color.FromArgb(74, 222, 128);
                     pnlNavIndicator.Visible = true;
                     pnlNavIndicator.Location = new Point(0, btn.Top);
                     pnlNavIndicator.Height = btn.Height;
@@ -311,7 +297,7 @@ namespace Co_LAB
                 else
                 {
                     btn.BackColor = Color.Transparent;
-                    btn.ForeColor = Color.FromArgb(161, 161, 170); // Muted gray
+                    btn.ForeColor = Color.FromArgb(161, 161, 170);
                 }
             }
         }

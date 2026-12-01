@@ -143,9 +143,6 @@ namespace Co_LAB
             return 0;
         }
 
-        /// <summary>
-        /// Populates the dropdown with skills the logged-in student has in tbl_user_skills.
-        /// </summary>
         public void LoadKnownSkillsDropdown()
         {
             cmbKnownSkills.Items.Clear();
@@ -199,9 +196,6 @@ namespace Co_LAB
             }
         }
 
-        /// <summary>
-        /// Loads the student's public marketplace offerings from tbl_skills.
-        /// </summary>
         public void LoadMyListings()
         {
             try

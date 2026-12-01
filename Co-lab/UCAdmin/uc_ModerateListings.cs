@@ -15,13 +15,10 @@ namespace Co_LAB
 
         private void uc_ModerateListings_Load(object sender, EventArgs e)
         {
-            cmbStatusFilter.SelectedIndex = 0; // "All Statuses"
+            cmbStatusFilter.SelectedIndex = 0;
             LoadListings("", "All Statuses");
         }
 
-        /// <summary>
-        /// Loads listings from tbl_skills into the DataGridView with optional search and status filter.
-        /// </summary>
         public void LoadListings(string keyword, string status)
         {
             try
@@ -58,7 +55,6 @@ namespace Co_LAB
                 dgvListings.DataSource = dt;
                 lblStatusCount.Text = $"{dt.Rows.Count} listing(s) found";
 
-                // Format Headers for clean display
                 if (dgvListings.Columns.Contains("SkillId") && dgvListings.Columns["SkillId"] is DataGridViewColumn colId)
                 {
                     colId.HeaderText = "ID";

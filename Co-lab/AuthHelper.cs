@@ -11,9 +11,6 @@ namespace Co_LAB
         private const int HashSize = 32;
         private const int Iterations = 100_000;
 
-        /// <summary>
-        /// Hashes a password using salted PBKDF2-HMAC-SHA256.
-        /// </summary>
         public static string HashPassword(string password)
         {
             if (password == null) throw new ArgumentNullException(nameof(password));
@@ -23,18 +20,12 @@ namespace Co_LAB
             return $"{HashPrefix}${Iterations}${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}";
         }
 
-        /// <summary>
-        /// Returns true if the stored credential uses the PBKDF2 hash format.
-        /// </summary>
         public static bool IsHashed(string? storedPassword)
         {
             return !string.IsNullOrEmpty(storedPassword) &&
                    storedPassword.StartsWith(HashPrefix + "$", StringComparison.Ordinal);
         }
 
-        /// <summary>
-        /// Verifies an input password against a salted PBKDF2 hash (or legacy plaintext for migration) in constant time.
-        /// </summary>
         public static bool VerifyPassword(string inputPassword, string storedPassword)
         {
             if (inputPassword == null || string.IsNullOrEmpty(storedPassword))
@@ -77,6 +68,4 @@ namespace Co_LAB
         }
     }
 }
-
-
 

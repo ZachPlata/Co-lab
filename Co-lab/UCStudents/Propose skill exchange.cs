@@ -43,7 +43,6 @@ namespace Co_LAB
             lblTheyOffer.Text = $"They Offer: {skillTitle}";
             lblUserName.Text = owner;
 
-            // Fetch details from tbl_skills (desired skill, college/dept if available)
             try
             {
                 using MySqlConnection conn = DatabaseHelper.GetConnection();
@@ -97,7 +96,6 @@ namespace Co_LAB
                 lblTheyNeed.Text = "They Need: Open to any skill";
             }
 
-            // Populate cmbReturnSkill from current student's known skills in tbl_user_skills
             LoadCurrentUserKnownSkills();
         }
 
@@ -182,18 +180,14 @@ namespace Co_LAB
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
 
-            // Circular dark background
             using var bgBrush = new SolidBrush(Color.FromArgb(22, 40, 30));
             e.Graphics.FillEllipse(bgBrush, 1, 1, 36, 36);
 
             using var borderPen = new Pen(Color.FromArgb(50, 78, 62), 1.5f);
             e.Graphics.DrawEllipse(borderPen, 1, 1, 36, 36);
 
-            // White silhouette person icon
             using var whiteBrush = new SolidBrush(Color.White);
-            // Head
             e.Graphics.FillEllipse(whiteBrush, 14, 8, 11, 11);
-            // Shoulders
             using var path = new GraphicsPath();
             path.AddArc(7, 21, 24, 22, 180, 180);
             path.CloseFigure();
@@ -262,7 +256,6 @@ namespace Co_LAB
                 using MySqlConnection conn = DatabaseHelper.GetConnection();
                 conn.Open();
 
-                // Guard: Check if duplicate request already exists in Pending or Accepted state
                 MySqlCommand dupCmd = new MySqlCommand();
                 dupCmd.CommandText = @"SELECT Status FROM tbl_traderequests 
                                        WHERE TargetSkillId = @targetId 
@@ -321,7 +314,6 @@ namespace Co_LAB
 
                 if (insertedIdObj != null && int.TryParse(insertedIdObj.ToString(), out int newRequestId) && newRequestId > 0)
                 {
-                    // Trigger notification to the skill listing owner
                     NotificationHelper.NotifyTradeRequest(newRequestId, TargetSkillId, TargetSkillTitle, senderName, senderEmail);
 
                     MessageBox.Show(

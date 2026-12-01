@@ -11,9 +11,6 @@ namespace Co_LAB
     [System.ComponentModel.DesignerCategory("UserControl")]
     public partial class uc_UserDashboard : UserControl
     {
-        /// <summary>
-        /// Current student's full name matching tbl_users.FullName, tbl_skills.OfferedBy, and tbl_traderequests.SenderName
-        /// </summary>
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string CurrentStudentName { get; set; } = string.Empty;
 
@@ -69,7 +66,7 @@ namespace Co_LAB
 
             if (cmbProficiency.Items.Count > 0 && cmbProficiency.SelectedIndex < 0)
             {
-                cmbProficiency.SelectedIndex = 1; // Intermediate
+                cmbProficiency.SelectedIndex = 1;
             }
 
             LoadCategories();
@@ -162,10 +159,6 @@ namespace Co_LAB
             }
         }
 
-        /// <summary>
-        /// Loads live metrics and table data from MySQL.
-        /// When there are no records, tables remain blank without dummy data.
-        /// </summary>
         private void RefreshVerificationStatusUI()
         {
             if (_lblVerificationBadge == null || _btnUploadVerification == null) return;
@@ -448,16 +441,11 @@ namespace Co_LAB
             lblUserName.Text = CurrentStudentName;
             RefreshVerificationStatusUI();
 
-            // Load Known Skills (Bio Inventory) independently so metrics errors never block it
             LoadKnownSkills();
 
-            // Load Other Metrics & Trade Requests
             LoadTradeMetrics();
         }
 
-        /// <summary>
-        /// Loads the student's known skills directly from tbl_user_skills into dgvMySkills and updates Card 1.
-        /// </summary>
         public void LoadKnownSkills()
         {
             int uid = UserSession.UserId;
@@ -509,7 +497,6 @@ namespace Co_LAB
                 using MySqlConnection conn = DatabaseHelper.GetConnection();
                 conn.Open();
 
-                // 1. Pending Incoming Requests (targeted at this student's skills)
                 MySqlCommand pCmd = new MySqlCommand();
                 pCmd.CommandText = @"SELECT COUNT(*) 
                                      FROM tbl_traderequests r 
@@ -525,7 +512,6 @@ namespace Co_LAB
                         int.TryParse(reader[0].ToString(), out pendingRequestsCount);
                 }
 
-                // 2. Accepted Trades (where this student is either owner or requester)
                 MySqlCommand aCmd = new MySqlCommand();
                 aCmd.CommandText = @"SELECT COUNT(*) 
                                      FROM tbl_traderequests r 
@@ -541,7 +527,6 @@ namespace Co_LAB
                         int.TryParse(reader[0].ToString(), out acceptedTradesCount);
                 }
 
-                // 3. Outgoing Requests (sent by this student)
                 MySqlCommand oCmd = new MySqlCommand();
                 oCmd.CommandText = "SELECT COUNT(*) FROM tbl_traderequests WHERE SenderName = @name";
                 oCmd.Connection = conn;
@@ -552,7 +537,6 @@ namespace Co_LAB
                         int.TryParse(reader[0].ToString(), out outgoingRequestsCount);
                 }
 
-                // 4. Query Incoming Requests for dgvIncoming
                 MySqlCommand inCmd = new MySqlCommand();
                 inCmd.CommandText = @"SELECT 
                                         r.RequestId, 
@@ -621,10 +605,6 @@ namespace Co_LAB
             }
             dgvMySkills.Refresh();
         }
-
-        // ==========================================
-        // ACTION BUTTONS (ACCEPT / DECLINE / KNOWN SKILLS CRUD)
-        // ==========================================
 
         private void btnAddSkill_Click(object sender, EventArgs e)
         {
@@ -902,12 +882,6 @@ namespace Co_LAB
             }
         }
 
-
-
-        // ==========================================
-        // SHORTCUT BUTTONS
-        // ==========================================
-
         private void btnPostSkill_Click(object sender, EventArgs e)
         {
             if (FindForm() is StudentMainForm mainForm)
@@ -938,9 +912,6 @@ namespace Co_LAB
             dlg.ShowDialog(this);
         }
 
-        // ==========================================
-        // RESPONSIVE LAYOUT (MINIMIZED & MAXIMIZED MODES)
-        // ==========================================
         private void uc_UserDashboard_Resize(object? sender, EventArgs e)
         {
             int padding = 24;
@@ -949,7 +920,6 @@ namespace Co_LAB
             pnlUserBadge.Location = new Point(padding + availWidth - pnlUserBadge.Width, 18);
             LayoutHeaderBadges();
 
-            // 1. Stat cards: 4 columns
             int cardGap = 16;
             int cardWidth = (availWidth - (cardGap * 3)) / 4;
             pnlCard1.Location = new Point(padding, 77);
@@ -964,7 +934,6 @@ namespace Co_LAB
             pnlCard4.Location = new Point(pnlCard3.Right + cardGap, 77);
             pnlCard4.Width = availWidth - (pnlCard4.Left - padding);
 
-            // 2. Row 2: Shortcuts
             pnlShortcuts.Location = new Point(padding, 209);
             pnlShortcuts.Width = availWidth;
 
@@ -982,7 +951,6 @@ namespace Co_LAB
             btnTradeHistory.Location = new Point(btnReadRegulations.Right + shortcutBtnGap, 41);
             btnTradeHistory.Width = Math.Max(160, pnlShortcuts.Width - 20 - btnTradeHistory.Left);
 
-            // 3. Row 3: Incoming & My Skills
             int halfWidth = (availWidth - cardGap) / 2;
             int bottomHeight = Math.Max(340, ClientSize.Height - 312 - padding);
 
@@ -1023,10 +991,6 @@ namespace Co_LAB
             Invalidate(true);
         }
 
-        // ==========================================
-        // CUSTOM ROUNDED CORNERS & CARD DRAWING
-        // ==========================================
-
         private void RoundPanel_Paint(object? sender, PaintEventArgs e)
         {
             if (sender is not Control ctrl) return;
@@ -1037,7 +1001,6 @@ namespace Co_LAB
             using var path = CreateRoundedRectanglePath(rect, 10);
             using var borderPen = new Pen(Color.FromArgb(40, 56, 45), 1.5f);
 
-            // Draw clean subtle border around the rounded card
             e.Graphics.DrawPath(borderPen, path);
         }
 

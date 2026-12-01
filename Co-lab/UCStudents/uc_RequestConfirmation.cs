@@ -10,20 +10,15 @@ namespace Co_LAB.UCStudents
     {
         private string _initials = "U";
 
-        /// <summary>
-        /// True if the user confirmed acceptance of the trade offer.
-        /// </summary>
         public bool IsConfirmed { get; private set; } = false;
 
         public uc_RequestConfirmation()
         {
             InitializeComponent();
 
-            // Connect button actions
             btnSendRequest.Click += BtnSendRequest_Click;
             btnCancel.Click += BtnCancel_Click;
 
-            // Custom avatar painting with initials
             pnlAvatar.Paint += PnlAvatar_Paint;
         }
 
@@ -61,9 +56,6 @@ namespace Co_LAB.UCStudents
             pe.Graphics.DrawString(_initials, font, textBrush, new RectangleF(0, 0, pnlAvatar.Width, pnlAvatar.Height), sf);
         }
 
-        /// <summary>
-        /// Loads request information into confirmation fields from incoming request data.
-        /// </summary>
         public void LoadRequest(
             string requesterName,
             string requesterProgram,
@@ -78,22 +70,15 @@ namespace Co_LAB.UCStudents
             _initials = ExtractInitials(lblUserName.Text);
             pnlAvatar.Invalidate();
 
-            // They Offer (the skill the requester will provide to you)
             TheyOfferTxtBox.Text = string.IsNullOrWhiteSpace(theyOffer) ? "Not specified" : theyOffer;
 
-            // You Offered (the skill they are requesting from your listings)
             YourOfferTxtBox.Text = string.IsNullOrWhiteSpace(youOffer) ? "Not specified" : youOffer;
 
-            // Format & Location
             TradeModeTxtBox.Text = string.IsNullOrWhiteSpace(tradeModeAndLocation) ? "Not specified" : tradeModeAndLocation;
 
-            // Notes / Proposal message
             txtNotes.Text = string.IsNullOrWhiteSpace(notes) ? "No additional notes provided." : notes;
         }
 
-        /// <summary>
-        /// Directly binds data from uc_IncomingRequests.TradeRequestModel.
-        /// </summary>
         public void LoadRequest(uc_IncomingRequests.TradeRequestModel req)
         {
             if (req == null) return;

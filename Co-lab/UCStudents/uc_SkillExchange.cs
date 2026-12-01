@@ -79,9 +79,6 @@ namespace Co_LAB
             catch { }
         }
 
-        /// <summary>
-        /// Loads skill categories from the database or falls back to common defaults.
-        /// </summary>
         public void LoadCategories()
         {
             cmbCategory.Items.Clear();
@@ -112,7 +109,6 @@ namespace Co_LAB
             }
             catch
             {
-                // Fallback default categories if tbl_categories is not yet created in phpMyAdmin
                 cmbCategory.Items.AddRange(new object[] {
                     "Computer Science & IT",
                     "Graphic & Visual Design",
@@ -126,10 +122,6 @@ namespace Co_LAB
             cmbCategory.SelectedIndex = 0;
         }
 
-        /// <summary>
-        /// Queries the database and dynamically generates cards inside the FlowLayoutPanel.
-        /// Keeps ongoing listings visible on the marketplace while marking them as Ongoing and disabling trade requests.
-        /// </summary>
         public void LoadMarketplaceCards(string keyword, string category)
         {
             flpMarketplace.SuspendLayout();
@@ -152,7 +144,6 @@ namespace Co_LAB
                 MySqlDataAdapter da = new MySqlDataAdapter();
                 conn.Open();
 
-                // Select active listings (reusable for concurrent trades), hiding listings from traders who blocked this student
                 string query = @"
                     SELECT s.*,
                            (SELECT COUNT(*) FROM tbl_traderequests r 
@@ -225,7 +216,6 @@ namespace Co_LAB
                         bool isOwner = (!string.IsNullOrWhiteSpace(currentStudent) && string.Equals(card.OfferedBy, currentStudent, StringComparison.OrdinalIgnoreCase)) ||
                                        (currentUid > 0 && row["UserId"] != DBNull.Value && Convert.ToInt32(row["UserId"]) == currentUid);
 
-                        // Listings stay Active and reusable for other students; only reflect THIS student's own ongoing/pending state
                         if (isOwner)
                         {
                             card.SetTradeState(UCStudents.CardTradeState.OwnListing);
@@ -292,7 +282,6 @@ namespace Co_LAB
 
             int.TryParse(skillId, out int parsedSkillId);
 
-            // Guard: Check if the user already has an ongoing trade request for this skill
             try
             {
                 using MySqlConnection conn = DatabaseHelper.GetConnection();
@@ -331,7 +320,6 @@ namespace Co_LAB
                     return;
                 }
 
-                // Guard: Ensure listing is still Active and owner hasn't blocked this student
                 MySqlCommand availCmd = new MySqlCommand();
                 availCmd.CommandText = @"SELECT COUNT(*) FROM tbl_skills s
                                          WHERE s.SkillId = @sid
@@ -382,7 +370,6 @@ namespace Co_LAB
             dlg.Controls.Add(uc);
             dlg.ShowDialog(this);
 
-            // Refresh marketplace so the card updates its button and badge state immediately
             LoadMarketplaceCards(txtSearch.Text, cmbCategory.SelectedItem?.ToString() ?? "All Categories");
         }
 
@@ -439,7 +426,6 @@ namespace Co_LAB
                 insertCmd.ExecuteNonQuery();
                 conn.Close();
 
-                // Notify Admin of new report
                 NotificationHelper.NotifyAdminNewReport(skillId, title, owner, reason, reporter);
 
                 MessageBox.Show("Report submitted successfully. Admin will review this listing.", "Report Sent", MessageBoxButtons.OK, MessageBoxIcon.Information);

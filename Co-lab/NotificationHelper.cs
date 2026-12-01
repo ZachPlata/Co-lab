@@ -6,9 +6,6 @@ namespace Co_LAB
 {
     public static class NotificationHelper
     {
-        /// <summary>
-        /// Inserts a notification record into tbl_notifications.
-        /// </summary>
         public static void SendNotification(
             int? userId,
             string? userEmail,
@@ -44,9 +41,6 @@ namespace Co_LAB
             }
         }
 
-        /// <summary>
-        /// Sends a notification to the skill listing owner when a student proposes a trade.
-        /// </summary>
         public static void NotifyTradeRequest(int requestId, int targetSkillId, string skillTitle, string senderName, string senderEmail)
         {
             try
@@ -70,7 +64,6 @@ namespace Co_LAB
                     string ownerEmail = dt.Rows[0]["Email"]?.ToString() ?? "";
                     string ownerName = dt.Rows[0]["OfferedBy"]?.ToString() ?? "the trader";
 
-                    // Notify the trader (listing owner)
                     SendNotification(
                         ownerId,
                         ownerEmail,
@@ -80,7 +73,6 @@ namespace Co_LAB
                         "TradeRequest",
                         requestId);
 
-                    // Notify the requester that they placed an ongoing trade request
                     if (!string.IsNullOrWhiteSpace(senderEmail))
                     {
                         SendNotification(
@@ -100,9 +92,6 @@ namespace Co_LAB
             }
         }
 
-        /// <summary>
-        /// Sends a notification to the proposal sender when their request is Accepted, Declined, or Completed.
-        /// </summary>
         public static void NotifyTradeStatusUpdate(int requestId, string newStatus, string actionByName = "")
         {
             try
@@ -163,9 +152,6 @@ namespace Co_LAB
             }
         }
 
-        /// <summary>
-        /// Sends a notification to the skill listing owner when a requester withdraws a trade proposal.
-        /// </summary>
         public static void NotifyTradeWithdrawn(int requestId, string withdrawnByName = "")
         {
             try
@@ -212,9 +198,6 @@ namespace Co_LAB
             }
         }
 
-        /// <summary>
-        /// Sends a notification to administrators when a student submits an incident report.
-        /// </summary>
         public static void NotifyAdminNewReport(string skillId, string skillTitle, string reportedUser, string reason, string reporterName)
         {
             try
@@ -232,9 +215,6 @@ namespace Co_LAB
             }
         }
 
-        /// <summary>
-        /// Syncs existing pending reports and trade requests into tbl_notifications if not already present.
-        /// </summary>
         public static void SyncExistingPendingNotifications()
         {
             try
@@ -242,7 +222,6 @@ namespace Co_LAB
                 using MySqlConnection conn = DatabaseHelper.GetConnection();
                 conn.Open();
 
-                // For Admin: Sync pending reports
                 MySqlCommand cmdAdmin = new MySqlCommand();
                 cmdAdmin.CommandText = @"
                     INSERT INTO tbl_notifications (TargetRole, Title, Message, Type, RelatedId, IsRead, CreatedAt)
@@ -258,7 +237,6 @@ namespace Co_LAB
                 cmdAdmin.Connection = conn;
                 cmdAdmin.ExecuteNonQuery();
 
-                // For Students: Sync pending incoming trade requests
                 MySqlCommand cmdStudents = new MySqlCommand();
                 cmdStudents.CommandText = @"
                     INSERT INTO tbl_notifications (UserId, UserEmail, TargetRole, Title, Message, Type, RelatedId, IsRead, CreatedAt)
@@ -284,9 +262,6 @@ namespace Co_LAB
             }
         }
 
-        /// <summary>
-        /// Gets the count of unread notifications for a user or admin.
-        /// </summary>
         public static int GetUnreadCount(string userEmail, string role)
         {
             try
@@ -321,9 +296,6 @@ namespace Co_LAB
             }
         }
 
-        /// <summary>
-        /// Fetches the recent notifications for a user or admin.
-        /// </summary>
         public static DataTable GetNotifications(string userEmail, string role, int limit = 30)
         {
             try
@@ -359,9 +331,6 @@ namespace Co_LAB
             }
         }
 
-        /// <summary>
-        /// Marks a single notification as read.
-        /// </summary>
         public static void MarkAsRead(int notificationId)
         {
             try
@@ -378,9 +347,6 @@ namespace Co_LAB
             catch { }
         }
 
-        /// <summary>
-        /// Marks all notifications for a user or admin as read.
-        /// </summary>
         public static void MarkAllAsRead(string userEmail, string role)
         {
             try

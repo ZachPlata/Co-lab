@@ -82,7 +82,6 @@ namespace Co_LAB
                 Padding = new Padding(10, 8, 10, 8)
             };
 
-            // Left indicator strip for unread
             if (!isRead)
             {
                 Panel strip = new Panel

@@ -54,7 +54,6 @@ namespace Co_LAB
             }
             catch (Exception ex)
             {
-                // Fallback text if database is offline or unreachable
                 System.Diagnostics.Debug.WriteLine($"Could not load TOS from database: {ex.Message}");
             }
 

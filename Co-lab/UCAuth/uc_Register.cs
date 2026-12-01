@@ -44,7 +44,6 @@ namespace Co_LAB.UCAuth
             bool isValid = true;
             Control? firstInvalid = null;
 
-            // 1. Full Name
             string fullName = txtFullName.Text.Trim();
             if (string.IsNullOrWhiteSpace(fullName))
             {
@@ -60,7 +59,6 @@ namespace Co_LAB.UCAuth
                 ValidationHelper.ClearError(_errorProvider, txtFullName);
             }
 
-            // 2. UE Email
             string email = txtEmail.Text.Trim();
             if (string.IsNullOrWhiteSpace(email))
             {
@@ -83,7 +81,6 @@ namespace Co_LAB.UCAuth
                 ValidationHelper.ClearError(_errorProvider, txtEmail);
             }
 
-            // 3. Password
             string password = txtPassword.Text;
             if (string.IsNullOrEmpty(password) || password.Length < 8)
             {
@@ -99,7 +96,6 @@ namespace Co_LAB.UCAuth
                 ValidationHelper.ClearError(_errorProvider, pnlPassword);
             }
 
-            // 4. Confirm Password
             string confirmPassword = txtConfirmPassword.Text;
             if (string.IsNullOrEmpty(confirmPassword) || confirmPassword != password)
             {
@@ -115,7 +111,6 @@ namespace Co_LAB.UCAuth
                 ValidationHelper.ClearError(_errorProvider, pnlConfirmPassword);
             }
 
-            // 5. Security Question
             if (cmbSecurityQuestion.SelectedIndex < 0)
             {
                 isValid = false;
@@ -130,7 +125,6 @@ namespace Co_LAB.UCAuth
                 ValidationHelper.ClearError(_errorProvider, cmbSecurityQuestion);
             }
 
-            // 6. Security Answer
             string answer = txtSecurityAnswer.Text.Trim();
             if (string.IsNullOrWhiteSpace(answer) || answer.Length < 2)
             {
@@ -146,7 +140,6 @@ namespace Co_LAB.UCAuth
                 ValidationHelper.ClearError(_errorProvider, txtSecurityAnswer);
             }
 
-            // 7. Terms of Service accepted
             if (!chkTos.Checked)
             {
                 isValid = false;
@@ -161,7 +154,6 @@ namespace Co_LAB.UCAuth
                 ValidationHelper.ClearError(_errorProvider, pnlTos);
             }
 
-            // Update button state
             btnRegister.Enabled = isValid;
             if (isValid)
             {
@@ -198,7 +190,6 @@ namespace Co_LAB.UCAuth
             _hasUserInteracted = true;
             if (!ValidateForm(showErrors: true))
             {
-                // Highlight any missing fields explicitly
                 if (string.IsNullOrWhiteSpace(txtFullName.Text))
                 {
                     lblFullNameError.Text = "Full name is required.";
@@ -240,7 +231,6 @@ namespace Co_LAB.UCAuth
 
             try
             {
-                // Check if email is already registered
                 using MySqlConnection conn = DatabaseHelper.GetConnection();
                 MySqlCommand cmd = new MySqlCommand();
                 conn.Open();
@@ -268,7 +258,6 @@ namespace Co_LAB.UCAuth
                     return;
                 }
 
-                // Insert student user
                 string hashedPassword = AuthHelper.HashPassword(password);
                 using MySqlConnection insertConn = DatabaseHelper.GetConnection();
                 MySqlCommand insertCmd = new MySqlCommand();

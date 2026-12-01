@@ -133,7 +133,6 @@ namespace Co_LAB
                 System.Diagnostics.Debug.WriteLine($"Error loading sent requests: {ex.Message}");
             }
 
-            // Fingerprint check: avoid redrawing if nothing changed during timer ticks
             string currentFingerprint = string.Join(";", loadedList.Select(r => $"{r.RequestId}:{r.Status}"));
             if (isBackgroundTick && currentFingerprint == _lastFingerprint)
             {
@@ -217,7 +216,6 @@ namespace Co_LAB
                 e.Graphics.DrawPath(pen, path);
             };
 
-            // Avatar
             Panel avatar = new Panel
             {
                 Size = new Size(42, 42),
@@ -241,7 +239,6 @@ namespace Co_LAB
             };
             card.Controls.Add(avatar);
 
-            // Title
             Label lblHeader = new Label
             {
                 Text = $"Proposal to: {req.RecipientName} ({req.RecipientProgram})",
@@ -252,7 +249,6 @@ namespace Co_LAB
             };
             card.Controls.Add(lblHeader);
 
-            // Status Badge
             Label lblStatus = new Label
             {
                 Text = req.Status,
@@ -286,7 +282,6 @@ namespace Co_LAB
             }
             card.Controls.Add(lblStatus);
 
-            // Details
             Label lblExchange = new Label
             {
                 Text = $"You Want: \"{req.TargetSkill}\"  ⇌  You Offered: \"{req.WhatIOffered}\"",
@@ -297,7 +292,6 @@ namespace Co_LAB
             };
             card.Controls.Add(lblExchange);
 
-            // Meta
             string locText = string.IsNullOrWhiteSpace(req.Location) ? "" : $"  📍  {req.Location}";
             Label lblMeta = new Label
             {
@@ -309,7 +303,6 @@ namespace Co_LAB
             };
             card.Controls.Add(lblMeta);
 
-            // Note
             string noteText = string.IsNullOrWhiteSpace(req.Note) ? "No message provided." : $"Your note: \"{req.Note}\"";
             Label lblNote = new Label
             {
@@ -322,7 +315,6 @@ namespace Co_LAB
             };
             card.Controls.Add(lblNote);
 
-            // Buttons
             int btnY = 124;
             int currentBtnX = 70;
 

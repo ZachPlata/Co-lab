@@ -170,7 +170,6 @@ namespace Co_LAB.UCAuth
                     return;
                 }
 
-                // Check if account is actively logged in on another device
                 int isLoggedIn = 0;
                 if (row["is_logged_in"] != DBNull.Value)
                 {
@@ -181,7 +180,6 @@ namespace Co_LAB.UCAuth
                 if (isLoggedIn == 1 && row["last_active"] != DBNull.Value && row["inactive_seconds"] != DBNull.Value)
                 {
                     long seconds = Convert.ToInt64(row["inactive_seconds"]);
-                    // Active if last heartbeat was within the last 30 seconds
                     if (seconds >= -5 && seconds < 30)
                     {
                         isActiveOnOtherDevice = true;
@@ -195,7 +193,6 @@ namespace Co_LAB.UCAuth
                     return;
                 }
 
-                // Generate new session token and register session in DB
                 string newSessionId = Guid.NewGuid().ToString("N");
                 using MySqlConnection sessConn = DatabaseHelper.GetConnection();
                 MySqlCommand sessCmd = new MySqlCommand();

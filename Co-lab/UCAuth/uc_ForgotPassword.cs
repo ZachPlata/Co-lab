@@ -115,7 +115,6 @@ namespace Co_LAB.UCAuth
                     dt.Rows[0]["SecurityAnswer"] == DBNull.Value ||
                     string.IsNullOrWhiteSpace(dt.Rows[0]["SecurityAnswer"]?.ToString()))
                 {
-                    // Show neutral message as required (do not reveal if account exists or lacks question)
                     lblStep1Error.Text = "We couldn't start recovery for this account. Contact the system administrator.";
                     lblStep1Error.Visible = true;
                     return;
@@ -190,7 +189,6 @@ namespace Co_LAB.UCAuth
                 return;
             }
 
-            // Compare answer trimmed and case-insensitively
             if (!string.Equals(inputAnswer.ToLowerInvariant(), _storedAnswer.Trim().ToLowerInvariant(), StringComparison.Ordinal))
             {
                 _failedAttempts++;
@@ -211,7 +209,6 @@ namespace Co_LAB.UCAuth
                 return;
             }
 
-            // Answer is correct -> update password
             try
             {
                 string hashedPassword = AuthHelper.HashPassword(newPassword);

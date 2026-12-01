@@ -80,9 +80,6 @@ namespace Co_LAB
             catch { }
         }
 
-        // =====================================================
-        // LOAD ALL DASHBOARD DATA
-        // =====================================================
         public void LoadDashboard()
         {
             LoadStats();
@@ -92,9 +89,6 @@ namespace Co_LAB
             LoadReportRecords();
         }
 
-        // =====================================================
-        // STATS: Total Registered Students & Active Skill Exchanges
-        // =====================================================
         private void LoadStats()
         {
             try
@@ -137,9 +131,6 @@ namespace Co_LAB
             }
         }
 
-        // =====================================================
-        // PENDING STUDENT VERIFICATIONS
-        // =====================================================
         private void LoadPendingVerifications()
         {
             try
@@ -168,13 +159,9 @@ namespace Co_LAB
             }
             catch
             {
-                // DB offline — leave table empty
             }
         }
 
-        // =====================================================
-        // CURRENTLY BLACKLISTED
-        // =====================================================
         private void LoadBlacklisted()
         {
             try
@@ -203,13 +190,9 @@ namespace Co_LAB
             }
             catch
             {
-                // DB offline — leave table empty
             }
         }
 
-        // =====================================================
-        // DECLINED STUDENTS
-        // =====================================================
         private void LoadDeclinedStudents()
         {
             try
@@ -245,13 +228,9 @@ namespace Co_LAB
             }
             catch
             {
-                // DB offline — leave table empty
             }
         }
 
-        // =====================================================
-        // REPORT RECORDS TABLE
-        // =====================================================
         private void LoadReportRecords()
         {
             try
@@ -297,13 +276,9 @@ namespace Co_LAB
             }
             catch
             {
-                // DB offline — leave table empty
             }
         }
 
-        // =====================================================
-        // QUICK ADMIN SHORTCUTS
-        // =====================================================
         private void BtnManageStudents_Click(object? sender, EventArgs e)
         {
             if (this.FindForm() is AdminMainForm form)
@@ -426,9 +401,6 @@ namespace Co_LAB
             }
         }
 
-        // =====================================================
-        // RESPONSIVE LAYOUT (MINIMIZED & MAXIMIZED MODES)
-        // =====================================================
         private void uc_AdminDashboard_Resize(object? sender, EventArgs e)
         {
             int padding = 24;
@@ -437,7 +409,6 @@ namespace Co_LAB
 
             pnlAdminBadge.Location = new Point(padding + availWidth - pnlAdminBadge.Width, 18);
 
-            // 1. Stat cards: 4 columns
             int cardGap = 16;
             int cardWidth = (availWidth - (cardGap * 3)) / 4;
             int row1Y = 82;
@@ -453,7 +424,6 @@ namespace Co_LAB
             pnlStatReports.Location = new Point(pnlStatPending.Right + cardGap, row1Y);
             pnlStatReports.Width = availWidth - (pnlStatReports.Left - padding);
 
-            // 2. Row 2: Shortcuts & Pending Verification
             int row2Y = pnlStatStudents.Bottom + rowGap;
             pnlShortcuts.Location = new Point(padding, row2Y);
             int shortcutsWidth = 350;
@@ -463,7 +433,6 @@ namespace Co_LAB
             pnlPendingVerif.Width = availWidth - shortcutsWidth - cardGap;
             dgv_PendingStudentVerification.Width = Math.Max(200, pnlPendingVerif.Width - 32);
 
-            // 3. Row 3: Blacklisted & Declined
             int row3Y = pnlShortcuts.Bottom + rowGap;
             int halfWidth = (availWidth - cardGap) / 2;
             pnlBlacklisted.Location = new Point(padding, row3Y);
@@ -474,7 +443,6 @@ namespace Co_LAB
             pnlDeclined.Width = availWidth - halfWidth - cardGap;
             dgv_DeclineStudent.Width = Math.Max(200, pnlDeclined.Width - 32);
 
-            // 4. Row 4: Reports
             int row4Y = pnlBlacklisted.Bottom + rowGap;
             pnlReports.Location = new Point(padding, row4Y);
             pnlReports.Width = availWidth;
@@ -483,9 +451,6 @@ namespace Co_LAB
             Invalidate(true);
         }
 
-        // =====================================================
-        // ROUNDED CARD PAINTING
-        // =====================================================
         private void RoundPanel_Paint(object? sender, PaintEventArgs e)
         {
             if (sender is not Control ctrl) return;

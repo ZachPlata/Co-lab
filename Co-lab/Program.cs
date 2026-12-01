@@ -5,9 +5,6 @@ namespace Co_LAB
 {
     internal static class Program
     {
-        /// <summary>
-        ///  The main entry point for the application.
-        /// </summary>
         [STAThread]
         static void Main()
         {
@@ -32,7 +29,6 @@ namespace Co_LAB
                     DialogResult result = loginForm.ShowDialog();
                     if (result != DialogResult.OK)
                     {
-                        // User cancelled or closed the login window
                         break;
                     }
                 }
@@ -48,7 +44,6 @@ namespace Co_LAB
                 {
                     Application.Run(new StudentMainForm());
 
-                    // When the main form closes AND user clicked Sign Out, return to LoginForm; otherwise exit the app.
                     if (UserSession.SignedOut)
                     {
                         UserSession.SignedOut = false;
@@ -63,7 +58,6 @@ namespace Co_LAB
                 {
                     Application.Run(new AdminMainForm());
 
-                    // When the admin form closes AND user clicked Sign Out, return to LoginForm; otherwise exit the app.
                     if (UserSession.SignedOut)
                     {
                         UserSession.SignedOut = false;

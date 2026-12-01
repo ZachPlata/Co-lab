@@ -49,7 +49,6 @@ namespace Co_LAB
 
             LayoutHeaderControls();
 
-            // Initialize notification UI & background checking
             InitializeNotificationUI();
 
             btn_AdminDashboard.PerformClick();
@@ -71,10 +70,9 @@ namespace Co_LAB
                 _notificationPanel.Visible = false;
             };
 
-            // Background timer to refresh admin notifications live & heartbeat session
             _notifTimer = new System.Windows.Forms.Timer
             {
-                Interval = 5000 // Every 5 seconds
+                Interval = 5000
             };
             _notifTimer.Tick += (s, e) =>
             {
@@ -82,7 +80,6 @@ namespace Co_LAB
             };
             _notifTimer.Start();
 
-            // Initial heartbeat, sync & check
             HandleHeartbeatAndNotifications();
             NotificationHelper.SyncExistingPendingNotifications();
         }
@@ -144,7 +141,6 @@ namespace Co_LAB
                     btnNotificationBell.FlatAppearance.BorderColor = Color.FromArgb(46, 125, 70);
                 }
 
-                // Also update sidebar badge for pending reports
                 using MySqlConnection conn = DatabaseHelper.GetConnection();
                 MySqlCommand cmd = new MySqlCommand();
                 conn.Open();
@@ -175,10 +171,6 @@ namespace Co_LAB
             {
             }
         }
-
-        // ==========================================
-        // SIDEBAR BUTTON CLICK EVENTS (TRANSITIONS)
-        // ==========================================
 
         private void LoadContentControl(Func<UserControl> createControl)
         {
@@ -260,7 +252,7 @@ namespace Co_LAB
                 if (btn == activeButton)
                 {
                     btn.BackColor = Color.FromArgb(20, 28, 23);
-                    btn.ForeColor = Color.FromArgb(74, 222, 128); // Emerald Green
+                    btn.ForeColor = Color.FromArgb(74, 222, 128);
                     pnlNavIndicator.Location = new Point(0, btn.Top);
                     pnlNavIndicator.Height = btn.Height;
                     pnlNavIndicator.BringToFront();
@@ -268,14 +260,11 @@ namespace Co_LAB
                 else
                 {
                     btn.BackColor = Color.Transparent;
-                    btn.ForeColor = Color.FromArgb(161, 161, 170); // Muted gray
+                    btn.ForeColor = Color.FromArgb(161, 161, 170);
                 }
             }
         }
 
-        /// <summary>
-        /// Allows child UserControls (e.g., dashboard shortcuts) to trigger sidebar navigation.
-        /// </summary>
         public void NavigateTo(string destination)
         {
             switch (destination)

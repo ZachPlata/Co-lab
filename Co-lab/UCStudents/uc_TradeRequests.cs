@@ -26,7 +26,7 @@ namespace Co_LAB
                 if (btn == activeButton)
                 {
                     btn.BackColor = Color.FromArgb(20, 28, 23);
-                    btn.ForeColor = Color.FromArgb(74, 222, 128); // Emerald Green
+                    btn.ForeColor = Color.FromArgb(74, 222, 128);
 
                     if (pnlTabIndicator != null)
                     {
@@ -39,7 +39,7 @@ namespace Co_LAB
                 else
                 {
                     btn.BackColor = Color.Transparent;
-                    btn.ForeColor = Color.FromArgb(161, 161, 170); // Muted gray
+                    btn.ForeColor = Color.FromArgb(161, 161, 170);
                 }
             }
         }
