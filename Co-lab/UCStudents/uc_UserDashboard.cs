@@ -173,6 +173,16 @@ namespace Co_LAB
                 _btnUploadVerification.BackColor = Color.FromArgb(32, 44, 35);
                 _btnUploadVerification.ForeColor = Color.FromArgb(120, 140, 125);
             }
+            else if (string.Equals(UserSession.VerificationStatus, "Declined", StringComparison.OrdinalIgnoreCase))
+            {
+                _lblVerificationBadge.Text = "❌ Declined";
+                _lblVerificationBadge.BackColor = Color.FromArgb(65, 22, 22);
+                _lblVerificationBadge.ForeColor = Color.FromArgb(248, 113, 113);
+                _btnUploadVerification.Visible = true;
+                _btnUploadVerification.Enabled = true;
+                _btnUploadVerification.BackColor = Color.FromArgb(46, 125, 70);
+                _btnUploadVerification.ForeColor = Color.White;
+            }
             else
             {
                 _lblVerificationBadge.Text = "⏳ Unverified";
@@ -250,7 +260,7 @@ namespace Co_LAB
                 MySqlConnection conn = DatabaseHelper.GetConnection();
                 MySqlCommand cmd = new MySqlCommand();
                 conn.Open();
-                cmd.CommandText = "UPDATE tbl_users SET VerificationDocument = @doc, VerificationDocName = @name WHERE UserId = @uid";
+                cmd.CommandText = "UPDATE tbl_users SET VerificationDocument = @doc, VerificationDocName = @name, VerificationStatus = 'Pending', VerificationNote = NULL WHERE UserId = @uid";
                 cmd.Connection = conn;
                 cmd.Parameters.Add("@doc", MySqlDbType.LongBlob).Value = fileBytes;
                 cmd.Parameters.AddWithValue("@name", fileName);
@@ -258,6 +268,7 @@ namespace Co_LAB
                 cmd.ExecuteNonQuery();
                 conn.Close();
 
+                UserSession.VerificationStatus = "Pending";
                 RefreshVerificationStatusUI();
                 MessageBox.Show("Verification document uploaded! An Admin will review it shortly.", "Uploaded", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }

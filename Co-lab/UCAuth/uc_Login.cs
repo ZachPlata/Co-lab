@@ -159,16 +159,6 @@ namespace Co_LAB.UCAuth
                 string role = row["Role"]?.ToString() ?? "Student";
                 bool isVerified = row["is_verified"] != DBNull.Value && Convert.ToInt32(row["is_verified"]) == 1;
                 string verificationStatus = row["VerificationStatus"]?.ToString() ?? (isVerified ? "Verified" : "Pending");
-                string verificationNote = row["VerificationNote"]?.ToString() ?? "";
-
-                if (string.Equals(verificationStatus, "Declined", StringComparison.OrdinalIgnoreCase))
-                {
-                    lblGeneralError.Text = string.IsNullOrWhiteSpace(verificationNote)
-                        ? "Your account verification was declined by an Admin."
-                        : $"Your account verification was declined.\nReason: {verificationNote}";
-                    lblGeneralError.Visible = true;
-                    return;
-                }
 
                 int isLoggedIn = 0;
                 if (row["is_logged_in"] != DBNull.Value)

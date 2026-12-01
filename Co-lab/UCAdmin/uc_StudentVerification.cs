@@ -245,6 +245,15 @@ namespace Co_LAB
                 cmd.ExecuteNonQuery();
                 conn.Close();
 
+                NotificationHelper.SendNotification(
+                    _selectedUserId,
+                    txtStudentEmail.Text.Trim(),
+                    "Student",
+                    "✅ Account Verified",
+                    "Your student verification has been approved! You can now post skill listings and propose trades.",
+                    "Verification",
+                    _selectedUserId);
+
                 MessageBox.Show($"Student '{txtStudentName.Text}' has been verified.", "Approved", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 ResetForm();
                 LoadVerifications(txtSearch.Text);
@@ -284,6 +293,19 @@ namespace Co_LAB
                 cmd.Parameters.AddWithValue("@uid", _selectedUserId);
                 cmd.ExecuteNonQuery();
                 conn.Close();
+
+                string declineMsg = string.IsNullOrWhiteSpace(note)
+                    ? "Your student verification was declined by an Admin. Please re-upload a clear registration form or UE student ID."
+                    : $"Your student verification was declined. Reason: {note}";
+
+                NotificationHelper.SendNotification(
+                    _selectedUserId,
+                    txtStudentEmail.Text.Trim(),
+                    "Student",
+                    "❌ Verification Declined",
+                    declineMsg,
+                    "Verification",
+                    _selectedUserId);
 
                 MessageBox.Show($"Student '{txtStudentName.Text}' verification declined.", "Declined", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 ResetForm();
